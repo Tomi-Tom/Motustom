@@ -1,0 +1,118 @@
+/**
+ * L'accueil : ouvrir une table, ou en rejoindre une.
+ *
+ * Les réglages sont visibles tout de suite, dépliés, et non cachés derrière un
+ * bouton « avancé ». C'est un jeu qui se joue en cinq langues et à cinq
+ * longueurs : ce choix est le premier du joueur, pas un détail de configuration.
+ */
+
+import { useState, type JSX } from 'react';
+
+import { DEFAULT_OPTIONS, type RoomOptions } from '@motustom/engine';
+
+import { BackToHub } from '../components/BackToHub.js';
+import { Options } from '../components/Options.js';
+import { createTable, joinTable } from '../lib/actions.js';
+import { loadName } from '../lib/identity.js';
+
+export function Home({ initialCode }: { initialCode: string }): JSX.Element {
+  const [name, setName] = useState(() => loadName());
+  const [code, setCode] = useState(initialCode);
+  const [mode, setMode] = useState<'create' | 'join'>(initialCode === '' ? 'create' : 'join');
+  const [options, setOptions] = useState<RoomOptions>(DEFAULT_OPTIONS);
+  const [busy, setBusy] = useState(false);
+
+  const go = async (): Promise<void> => {
+    if (busy) return;
+    setBusy(true);
+    if (mode === 'create') await createTable(name, options);
+    else await joinTable(code, name);
+    setBusy(false);
+  };
+
+  return (
+    <div className="plateau min-h-full">
+      <main className="relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-6 p-4 pb-16 sm:p-6">
+        <header className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <BackToHub />
+            <span className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
+              duel de mots
+            </span>
+          </div>
+          <h1 className="font-(family-name:--font-display) text-5xl leading-none sm:text-6xl">
+            Motustom
+          </h1>
+          <p className="max-w-prose text-sm leading-relaxed text-(--color-craie-pale)">
+            Deux joueurs, un même mot, chacun sa grille. Une case rouge, la lettre est à sa
+            place ; un rond jaune, elle est dans le mot mais ailleurs. Le premier qui trouve
+            emporte la manche.
+          </p>
+        </header>
+
+        <section className="carte flex flex-col gap-4 p-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-bold">Votre pseudo</span>
+            <input
+              className="champ"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Tom"
+              maxLength={16}
+            />
+          </label>
+
+          <div className="flex gap-1.5" role="tablist" aria-label="Ouvrir ou rejoindre">
+            {(['create', 'join'] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={mode === id}
+                onClick={() => setMode(id)}
+                className="flex-1 rounded-md px-3 py-2 text-sm font-bold transition"
+                style={{
+                  background: mode === id ? 'var(--color-place)' : 'var(--color-case)',
+                  color: mode === id ? '#fff' : 'var(--color-craie-pale)',
+                }}
+              >
+                {id === 'create' ? 'Ouvrir une table' : 'Rejoindre'}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'join' ? (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-bold">Code de la table</span>
+              <input
+                className="champ tnum text-center text-2xl font-bold tracking-[0.3em] uppercase"
+                value={code}
+                onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
+                placeholder="ABCD"
+                maxLength={4}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') void go();
+                }}
+              />
+            </label>
+          ) : (
+            <Options
+              options={options}
+              editable
+              onChange={(patch) => setOptions((current) => ({ ...current, ...patch }))}
+            />
+          )}
+
+          <button
+            type="button"
+            className="btn w-full py-3 text-base"
+            onClick={() => void go()}
+            disabled={busy || (mode === 'join' && code.length !== 4)}
+          >
+            {busy ? 'Un instant…' : mode === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
+          </button>
+        </section>
+      </main>
+    </div>
+  );
+}

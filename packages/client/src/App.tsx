@@ -1,0 +1,112 @@
+/**
+ * La racine : la connexion, le choix de l'écran, et les avis.
+ *
+ * Le serveur envoie une vérité complète à chaque `sync` : il n'y a donc ni file
+ * d'affichage ni état dérivé ici. Un jeu de mots n'a pas de récit à étaler dans
+ * le temps — une ligne se retourne, et c'est tout ce que l'écran a à raconter.
+ */
+
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, type JSX } from 'react';
+
+import type { SyncPayload } from '@motustom/engine';
+
+import { joinTable } from './lib/actions.js';
+import { loadName, loadToken } from './lib/identity.js';
+import { useRoute } from './lib/router.js';
+import { socket } from './lib/socket.js';
+import { mySeat, useStore } from './lib/store.js';
+import { Duel } from './screens/Duel.js';
+import { Home } from './screens/Home.js';
+import { Lobby } from './screens/Lobby.js';
+
+export default function App(): JSX.Element {
+  const code = useRoute();
+  const connected = useStore((state) => state.connected);
+  const room = useStore((state) => state.room);
+  const playerId = useStore((state) => state.playerId);
+  const notices = useStore((state) => state.notices);
+  const seat = mySeat({ room, playerId });
+
+  useEffect(() => {
+    const store = useStore.getState();
+
+    const onSync = (payload: SyncPayload): void => {
+      store.applySync(payload.room, payload.game, payload.serverNow);
+    };
+    const onNotice = (payload: { message: string; tone: 'info' | 'error' }): void => {
+      store.pushNotice(payload.message, payload.tone);
+    };
+    const onConnect = (): void => store.setConnected(true);
+    const onDisconnect = (): void => store.setConnected(false);
+
+    socket.on('sync', onSync);
+    socket.on('notice', onNotice);
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    store.setConnected(socket.connected);
+
+    return () => {
+      socket.off('sync', onSync);
+      socket.off('notice', onNotice);
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+    };
+  }, []);
+
+  /**
+   * Reprise automatique au chargement d'un lien de table.
+   *
+   * Uniquement si cette machine a déjà un jeton pour ce code : sans jeton, on
+   * n'a rien à reprendre et l'écran d'accueil doit demander un pseudo.
+   */
+  useEffect(() => {
+    if (!connected || code === '' || room !== null) return;
+    const name = loadName();
+    if (name === '' || loadToken(code) === undefined) return;
+    void joinTable(code, name);
+  }, [connected, code, room]);
+
+  const screen =
+    room === null || seat === null ? (
+      <Home initialCode={code} />
+    ) : room.status === 'lobby' ? (
+      <Lobby room={room} seat={seat} />
+    ) : (
+      <Duel room={room} seat={seat} />
+    );
+
+  return (
+    <>
+      {screen}
+
+      {!connected && (
+        <p
+          className="fixed inset-x-0 top-0 z-30 py-1.5 text-center text-xs font-bold"
+          style={{ background: 'var(--color-place)' }}
+        >
+          Connexion perdue — on réessaie…
+        </p>
+      )}
+
+      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex flex-col items-center gap-2 px-4">
+        <AnimatePresence>
+          {notices.map((notice) => (
+            <motion.p
+              key={notice.id}
+              className="carte px-3.5 py-2 text-sm font-bold"
+              style={{
+                background: notice.tone === 'error' ? 'var(--color-place)' : 'var(--color-case)',
+              }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+            >
+              {notice.message}
+            </motion.p>
+          ))}
+        </AnimatePresence>
+      </div>
+    </>
+  );
+}

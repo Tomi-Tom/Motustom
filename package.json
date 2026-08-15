@@ -1,0 +1,34 @@
+{
+  "name": "motustom",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Motustom — le Motus en duel, en cinq langues",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "packages/server",
+    "packages/client"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @motustom/engine && npm-run-all --parallel dev:server dev:client",
+    "dev:server": "npm run dev -w @motustom/server",
+    "dev:client": "npm run dev -w @motustom/client",
+    "build": "npm run build -w @motustom/engine && npm run build -w @motustom/client",
+    "start": "npm run start -w @motustom/server",
+    "dictionaries": "node tools/build-dictionaries.mjs",
+    "test": "npm run test -w @motustom/engine && npm run test -w @motustom/client",
+    "typecheck": "npm run build -w @motustom/engine && npm run typecheck -w @motustom/engine && npm run typecheck -w @motustom/server && npm run typecheck -w @motustom/client"
+  },
+  "devDependencies": {
+    "an-array-of-english-words": "^2.0.0",
+    "an-array-of-french-words": "^2.0.0",
+    "an-array-of-german-words": "^1.2.0",
+    "an-array-of-italian-words": "^1.2.0",
+    "an-array-of-spanish-words": "^2.0.0",
+    "npm-run-all": "^4.1.5",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

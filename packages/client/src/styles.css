@@ -1,0 +1,349 @@
+/**
+ * Le plateau.
+ *
+ * L'identité est celle d'un jeu télévisé de la fin des années quatre-vingt-dix :
+ * bleu de nuit profond, lettres massives, et surtout les deux marques que tout
+ * le monde reconnaît sans qu'on les explique — la **case rouge** pour la lettre
+ * bien placée, le **rond jaune** pour celle qui existe ailleurs.
+ *
+ * Ces deux formes ne sont pas décoratives, elles sont le vocabulaire du jeu.
+ * D'où deux conséquences tenues partout dans cette feuille :
+ *
+ * — la marque « ailleurs » est un **rond**, pas une case jaune. La forme
+ *   distingue les deux états même sans couleur, ce qui rend la grille lisible à
+ *   qui confond le rouge et le jaune — soit un homme sur douze ;
+ * — le fond ne bouge jamais. Toute l'animation vit dans les cases, et une case
+ *   qui se retourne suffit à raconter ce qui vient de se passer.
+ */
+
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo';
+@import '@fontsource/archivo-black';
+
+@theme {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Archivo Black', 'Archivo Variable', ui-sans-serif, sans-serif;
+
+  /* Le bleu du plateau, du plus profond au plus clair. */
+  --color-nuit: #071232;
+  --color-plateau: #0b1a4a;
+  --color-case: #14265e;
+  --color-arete: #1e3576;
+
+  /* Les deux marques, et rien d'autre en couleur vive. */
+  --color-place: #d92b2b;
+  --color-ailleurs: #f2c230;
+
+  --color-craie: #eef2ff;
+  --color-craie-pale: #9fb0dd;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-craie);
+  background: var(--color-nuit);
+  -webkit-font-smoothing: antialiased;
+}
+
+/**
+ * Le fond : deux halos et une trame.
+ *
+ * La trame de lignes horizontales est ce qui donne l'impression d'un écran
+ * cathodique sans en faire un effet. Elle est assez pâle pour qu'on ne la voie
+ * qu'en la cherchant, et assez présente pour que le bleu ne soit pas plat.
+ */
+.plateau {
+  position: relative;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #1b3a8c 0%, transparent 60%),
+    radial-gradient(90% 60% at 50% 110%, #102a6b 0%, transparent 65%),
+    var(--color-plateau);
+}
+
+.plateau::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.035) 0px,
+    rgb(255 255 255 / 0.035) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+}
+
+/* --- Les cases ---------------------------------------------------------- */
+
+.case {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: var(--color-case);
+  box-shadow: inset 0 0 0 2px var(--color-arete);
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 4.6vw, 2rem);
+  line-height: 1;
+  text-transform: uppercase;
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+/** La lettre bien placée : la case entière devient rouge. */
+.case--place {
+  background: var(--color-place);
+  box-shadow: inset 0 0 0 2px #ff6a5e;
+}
+
+/**
+ * La lettre présente ailleurs : un disque jaune derrière la lettre.
+ *
+ * Le disque est un pseudo-élément et non un fond, parce qu'il doit rester rond
+ * quelle que soit la taille de la case, y compris quand la grille se resserre
+ * sur un téléphone.
+ */
+.case--ailleurs::before {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: 9999px;
+  background: var(--color-ailleurs);
+}
+
+.case--ailleurs {
+  color: var(--color-nuit);
+}
+
+.case__lettre {
+  position: relative;
+  z-index: 1;
+}
+
+/** La case en cours de saisie, qui attend une lettre. */
+.case--saisie {
+  box-shadow: inset 0 0 0 2px var(--color-craie-pale);
+}
+
+.case--curseur {
+  box-shadow: inset 0 0 0 3px var(--color-craie);
+  animation: pouls 1.1s ease-in-out infinite;
+}
+
+@keyframes pouls {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 3px var(--color-craie);
+  }
+  50% {
+    box-shadow: inset 0 0 0 3px var(--color-craie-pale);
+  }
+}
+
+/**
+ * Le retournement d'une ligne validée.
+ *
+ * Chaque case tourne avec un décalage : la ligne se révèle de gauche à droite,
+ * comme on lit. C'est le seul moment du jeu où l'écran prend la parole, et il
+ * dure moins d'une seconde en tout.
+ */
+@keyframes retourne {
+  0% {
+    transform: rotateX(0deg);
+  }
+  50% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+
+.case--retourne {
+  animation: retourne 420ms ease-in-out both;
+}
+
+/** La secousse d'un mot refusé : court, sec, et sans changer de couleur. */
+@keyframes secousse {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.secousse {
+  animation: secousse 320ms ease-in-out;
+}
+
+/* --- La silhouette de l'adversaire -------------------------------------- */
+
+/**
+ * Les mêmes marques, en tout petit et sans lettres (R44).
+ *
+ * On voit l'adversaire avancer, jamais avec quoi. La taille réduite dit d'elle
+ * même qu'il n'y a rien à y lire.
+ */
+.ombre {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--color-case);
+  box-shadow: inset 0 0 0 1px var(--color-arete);
+}
+
+.ombre--place {
+  background: var(--color-place);
+}
+
+.ombre--ailleurs {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--color-ailleurs);
+  border-radius: 9999px;
+}
+
+/* --- Le clavier ---------------------------------------------------------- */
+
+.touche {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0.7rem 0.15rem;
+  border: 0;
+  border-radius: 5px;
+  background: #1c3070;
+  color: var(--color-craie);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 120ms ease, transform 80ms ease;
+}
+
+.touche:hover:not(:disabled) {
+  background: #264090;
+}
+
+.touche:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.touche:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.touche--place {
+  background: var(--color-place);
+}
+
+.touche--ailleurs {
+  background: var(--color-ailleurs);
+  color: var(--color-nuit);
+}
+
+/** La lettre exclue s'efface au lieu de disparaître : elle reste tapable. */
+.touche--none {
+  background: #0d1b45;
+  color: #56699b;
+}
+
+/* --- Boutons et cartes --------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-place);
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: filter 120ms ease, transform 80ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  cursor: default;
+  filter: grayscale(0.6) brightness(0.8);
+}
+
+.btn--sourd {
+  background: transparent;
+  color: var(--color-craie);
+  box-shadow: inset 0 0 0 2px var(--color-arete);
+}
+
+.carte {
+  border-radius: 12px;
+  background: rgb(11 26 74 / 0.7);
+  box-shadow: inset 0 0 0 1px var(--color-arete);
+}
+
+.champ {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-nuit);
+  color: var(--color-craie);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  box-shadow: inset 0 0 0 2px var(--color-arete);
+}
+
+.champ:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-craie-pale);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/** Rien ne bouge pour qui a demandé que rien ne bouge. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
