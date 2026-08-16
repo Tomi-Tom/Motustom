@@ -29,7 +29,21 @@ const PATH = import.meta.env.VITE_SOCKET_PATH === SOCKET_PATH_FUNCTIONS
   ? SOCKET_PATH_FUNCTIONS
   : SOCKET_PATH_STANDALONE;
 
-export const socket: GameSocket = io({ path: PATH });
+/**
+ * Le socket, en WebSocket seul.
+ *
+ * Le repli en long-polling ne survit pas à un hébergement en fonctions : chaque
+ * requête y est indépendante et peut atterrir sur un autre processus, qui ne
+ * connaît pas la session. Le client se voit alors refuser sa propre connexion
+ * et repart en boucle, sans qu'aucun message ne l'explique. Les cinq autres
+ * jeux de la maison forcent déjà ce réglage ; celui-ci l'avait perdu.
+ */
+export const socket: GameSocket = io({
+  path: PATH,
+  transports: ['websocket'],
+  reconnectionDelay: 250,
+  reconnectionDelayMax: 3_000,
+});
 
 /** Au-delà, on considère que le serveur ne répondra plus. */
 export const ACK_TIMEOUT_MS = 8_000;
