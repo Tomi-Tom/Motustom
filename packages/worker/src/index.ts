@@ -1,0 +1,84 @@
+/**
+ * Motustom dans un Durable Object.
+ *
+ * Raison d'être : **supprimer le plafond de durée**, et faire vivre toutes les
+ * tables au même endroit. Une connexion n'était bornée que parce qu'elle vivait
+ * dans une invocation de fonction ; un Durable Object n'en a pas. Et une
+ * fonction se duplique à la demande, ce qui éparpille les tables entre des
+ * processus qui ne se voient pas ; un objet nommé est unique.
+ *
+ * Un objet par jeu, pas un par table : le client se connecte **avant** de
+ * savoir où il va, et un objet par salon imposerait de revoir tout le flux
+ * d'accueil. L'objet étant monofilaire, aucune écriture ne s'y croise.
+ *
+ * L'**hibernation** n'est pas activée : tant qu'une connexion est ouverte,
+ * l'objet reste éveillé et sa durée est comptée. Le palier gratuit offre
+ * ~28 heures d'objet éveillé par jour, ce qui couvre très largement le trafic
+ * actuel.
+ */
+
+import { CHANNEL_PATH } from '@motustom/engine';
+import { ChannelIO, wireGame, type MinimalIO } from '@motustom/server';
+
+export interface Env {
+  SALON: DurableObjectNamespace;
+}
+
+/** `idFromName` est déterministe : tout le monde atterrit au même endroit. */
+const SINGLETON = 'salon';
+
+export class Salon implements DurableObject {
+  private readonly io = new ChannelIO();
+
+  constructor() {
+    wireGame(this.io as unknown as MinimalIO);
+  }
+
+  fetch(request: Request): Response {
+    if (request.headers.get('Upgrade') !== 'websocket') {
+      return new Response('Ce point d’entrée attend une connexion WebSocket', { status: 426 });
+    }
+
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    server.accept();
+
+    const session = this.io.attach(
+      {
+        send: (data) => {
+          try {
+            server.send(data);
+          } catch {
+            /* la fermeture suit, elle fera le ménage */
+          }
+        },
+        close: () => {
+          server.close();
+        },
+      },
+      request.headers.get('CF-Connecting-IP') ?? '',
+    );
+
+    server.addEventListener('message', (event: MessageEvent) => {
+      session.receive(String(event.data));
+    });
+
+    const bye = (): void => {
+      session.close();
+    };
+    server.addEventListener('close', bye);
+    server.addEventListener('error', bye);
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+}
+
+export default {
+  fetch(request: Request, env: Env): Response | Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === '/health') return Response.json({ ok: true });
+    if (url.pathname !== CHANNEL_PATH) return new Response('Rien ici', { status: 404 });
+    return env.SALON.get(env.SALON.idFromName(SINGLETON)).fetch(request);
+  },
+};

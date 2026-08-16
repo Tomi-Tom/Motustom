@@ -28,6 +28,14 @@ export const SOCKET_PATH_STANDALONE = '/socket.io';
  */
 export const SOCKET_PATH_FUNCTIONS = '/api/socket';
 
+/**
+ * Chemin du canal WebSocket natif.
+ *
+ * Distinct de celui de Socket.IO pour que les deux transports cohabitent le
+ * temps de la bascule.
+ */
+export const CHANNEL_PATH = '/ws';
+
 /** Chemin effectif du canal, déduit de l'environnement. */
 export function socketPathFor(env: { VERCEL?: string | undefined }): string {
   return env.VERCEL ? SOCKET_PATH_FUNCTIONS : SOCKET_PATH_STANDALONE;
