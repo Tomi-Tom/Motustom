@@ -337,6 +337,39 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* --- La signature de l'auteur -------------------------------------------- */
+
+/**
+ * Le nom se souligne d'un filet jaune, tiré de gauche à droite.
+ *
+ * Le jaune est celui de la lettre « ailleurs » : c'est la couleur que le plateau
+ * emploie pour dire « il y a quelque chose ici », et c'est exactement ce que
+ * fait un lien. Le trait se tire dans le sens de la lecture, comme une ligne qui
+ * se révèle — jamais un clignotement, le fond de ce jeu ne bouge pas.
+ *
+ * Sous `prefers-reduced-motion`, la règle globale ramène la durée à presque
+ * rien : le filet se pose d'un coup. Le retour au survol reste, seul le trajet
+ * disparaît.
+ */
+.signature__nom {
+  color: var(--color-craie-pale);
+  padding-bottom: 3px;
+  font-weight: 700;
+  background-image: linear-gradient(var(--color-ailleurs), var(--color-ailleurs));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 2px;
+  transition:
+    background-size 260ms ease,
+    color 160ms ease;
+}
+
+.signature__nom:hover,
+.signature__nom:focus-visible {
+  color: var(--color-craie);
+  background-size: 100% 2px;
+}
+
 /** Rien ne bouge pour qui a demandé que rien ne bouge. */
 @media (prefers-reduced-motion: reduce) {
   *,

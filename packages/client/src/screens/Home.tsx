@@ -12,6 +12,7 @@ import { DEFAULT_OPTIONS, type RoomOptions } from '@motustom/engine';
 
 import { BackToHub } from '../components/BackToHub.js';
 import { Options } from '../components/Options.js';
+import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 
@@ -112,6 +113,10 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
             {busy ? 'Un instant…' : mode === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
           </button>
         </section>
+
+        {/* Le générique, en bas de l'affiche : on le lit avant le duel, pas
+            pendant, quand le chronomètre tourne. */}
+        <Signature className="text-center" />
       </main>
     </div>
   );
