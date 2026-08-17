@@ -44,7 +44,7 @@ export function Lobby({ room, seat }: { room: RoomView; seat: number }): JSX.Ele
 
   return (
     <div className="plateau min-h-full">
-      <main className="relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-4 p-4 pb-16 sm:p-6">
+      <main className="marge-cotes marge-haute relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-4 p-4 pb-16 sm:p-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
@@ -53,7 +53,7 @@ export function Lobby({ room, seat }: { room: RoomView; seat: number }): JSX.Ele
             <button
               type="button"
               onClick={() => void copy()}
-              className="font-(family-name:--font-display) text-4xl tracking-[0.15em]"
+              className="min-h-11 font-(family-name:--font-display) text-4xl tracking-[0.15em]"
             >
               {room.code}
             </button>
@@ -102,12 +102,15 @@ export function Lobby({ room, seat }: { room: RoomView; seat: number }): JSX.Ele
                     </span>
                   )}
                   {player?.isBot === true && isHost && (
+                    // Un lien de onze pixels ne se vise pas au pouce : c'est un
+                    // bouton, il a la taille d'un bouton.
                     <button
                       type="button"
-                      className="text-[11px] underline"
+                      className="pastille shrink-0 text-xs"
+                      style={{ boxShadow: 'inset 0 0 0 1px var(--color-arete)' }}
                       onClick={() => void removeBot()}
                     >
-                      retirer
+                      Retirer
                     </button>
                   )}
                 </li>

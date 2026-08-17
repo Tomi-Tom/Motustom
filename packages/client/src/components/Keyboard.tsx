@@ -13,6 +13,11 @@
  * **La disposition est AZERTY.** Le jeu se joue d'abord en français ; les autres
  * langues empruntent la même, parce qu'un clavier qui change de forme selon la
  * langue oblige à réapprendre où sont les touches à chaque partie.
+ *
+ * **Valider et Effacer encadrent la dernière rangée**, aux deux extrémités, à
+ * l'endroit exact où le pouce les cherche sur un clavier de téléphone. Ils sont
+ * plus larges que les lettres parce qu'ils coûtent plus cher à rater : effacer
+ * une lettre de trop se rattrape, valider un mot par erreur brûle un essai.
  */
 
 import { type JSX } from 'react';
@@ -49,7 +54,7 @@ export function Keyboard({
           {index === 2 && (
             <button
               type="button"
-              className="touche flex-[1.6]"
+              className="touche touche--commande flex-[2.2]"
               onClick={onSubmit}
               disabled={disabled}
             >
@@ -71,7 +76,7 @@ export function Keyboard({
           {index === 2 && (
             <button
               type="button"
-              className="touche flex-[1.6]"
+              className="touche touche--commande flex-[1.6] text-lg"
               onClick={onBackspace}
               disabled={disabled}
               aria-label="Effacer la dernière lettre"

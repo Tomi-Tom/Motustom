@@ -33,7 +33,7 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
 
   return (
     <div className="plateau min-h-full">
-      <main className="relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-6 p-4 pb-16 sm:p-6">
+      <main className="marge-cotes marge-haute relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-6 p-4 pb-16 sm:p-6">
         <header className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <BackToHub />
@@ -41,10 +41,10 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
               duel de mots
             </span>
           </div>
-          <h1 className="font-(family-name:--font-display) text-5xl leading-none sm:text-6xl">
+          <h1 className="affiche__titre font-(family-name:--font-display) text-5xl leading-none sm:text-6xl">
             Motustom
           </h1>
-          <p className="max-w-prose text-sm leading-relaxed text-(--color-craie-pale)">
+          <p className="affiche__texte max-w-prose text-sm leading-relaxed text-(--color-craie-pale)">
             Deux joueurs, un même mot, chacun sa grille. Une case rouge, la lettre est à sa
             place ; un rond jaune, elle est dans le mot mais ailleurs. Le premier qui trouve
             emporte la manche.
@@ -71,7 +71,7 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
                 role="tab"
                 aria-selected={mode === id}
                 onClick={() => setMode(id)}
-                className="flex-1 rounded-md px-3 py-2 text-sm font-bold transition"
+                className="pastille flex-1"
                 style={{
                   background: mode === id ? 'var(--color-place)' : 'var(--color-case)',
                   color: mode === id ? '#fff' : 'var(--color-craie-pale)',

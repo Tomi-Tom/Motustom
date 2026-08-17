@@ -15,7 +15,7 @@
  * service de saisie, jamais une suggestion.
  */
 
-import { type JSX } from 'react';
+import { type CSSProperties, type JSX } from 'react';
 
 import type { Mark } from '@motustom/engine';
 
@@ -53,13 +53,15 @@ export function Grid({
 }: GridProps): JSX.Element {
   const remaining = Math.max(0, tries - rows.length - 1);
 
+  // La feuille de style a besoin des deux dimensions du jeu pour calculer la
+  // case : c'est le seul endroit qui les connaisse, on les lui passe.
+  const geometry = {
+    '--colonnes': length,
+    '--lignes': tries,
+  } as CSSProperties;
+
   return (
-    <div
-      className="mx-auto grid w-full gap-1.5"
-      style={{ maxWidth: `min(100%, ${String(length * 4.2)}rem)` }}
-      role="group"
-      aria-label="Votre grille"
-    >
+    <div className="grille" style={geometry} role="group" aria-label="Votre grille">
       {rows.map((row, index) => (
         <div
           key={`row-${String(index)}`}

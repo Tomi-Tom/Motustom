@@ -2,7 +2,14 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- `interactive-widget=resizes-content` : quand le clavier système s'ouvre
+         (pseudo, code de table), c'est la mise en page qui rétrécit, pas le
+         seul cadrage. Sans lui, le bouton d'action reste sous le clavier et
+         Android le rend simplement inatteignable. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="theme-color" content="#0b1a4a" />
     <meta
       name="description"

@@ -89,7 +89,14 @@ export default function App(): JSX.Element {
         </p>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex flex-col items-center gap-2 px-4">
+      {/*
+        Les avis descendent du haut, jamais du bas.
+        Au téléphone, tout le bas de l'écran est le clavier du jeu : un avis
+        posé là recouvre la touche « Valider » au moment précis où le joueur
+        vient de la manquer, et lui cache donc le contrôle dont il a besoin.
+        En haut, ils ne masquent qu'un score déjà lu.
+      */}
+      <div className="pointer-events-none fixed inset-x-0 top-14 z-30 flex flex-col items-center gap-2 px-4">
         <AnimatePresence>
           {notices.map((notice) => (
             <motion.p
@@ -98,9 +105,9 @@ export default function App(): JSX.Element {
               style={{
                 background: notice.tone === 'error' ? 'var(--color-place)' : 'var(--color-case)',
               }}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
+              exit={{ opacity: 0, y: -8 }}
             >
               {notice.message}
             </motion.p>

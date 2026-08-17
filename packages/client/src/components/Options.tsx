@@ -79,7 +79,7 @@ function Segment<T extends string | number | null>({
               type="button"
               disabled={!editable}
               onClick={() => onPick(choice)}
-              className="rounded-md px-2.5 py-1.5 text-sm font-bold transition"
+              className="pastille"
               style={{
                 background: picked ? 'var(--color-place)' : 'var(--color-case)',
                 color: picked ? '#fff' : 'var(--color-craie-pale)',
@@ -112,7 +112,7 @@ function Toggle({
 }): JSX.Element {
   return (
     <label
-      className="flex cursor-pointer items-start gap-3 rounded-lg p-2 transition"
+      className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg p-2 transition"
       style={{ cursor: editable ? 'pointer' : 'default' }}
     >
       <input

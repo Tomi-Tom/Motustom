@@ -54,6 +54,35 @@ body {
   color: var(--color-craie);
   background: var(--color-nuit);
   -webkit-font-smoothing: antialiased;
+  /* On tape des lettres à toute vitesse : le halo bleu du tap et la sélection
+     de texte qui part sur un appui long ne sont que des accidents. Les champs
+     de saisie, eux, rendent la sélection juste en dessous. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  /* Aucun rebond élastique : la grille est fixe, un caoutchouc vertical la
+     ferait passer pour un document. */
+  overscroll-behavior: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/**
+ * Le double-tap ne zoome jamais sur ce qui se joue.
+ *
+ * Deux lettres tapées vite l'une après l'autre au même endroit — c'est le geste
+ * normal d'un joueur pressé — sont lues comme un double-tap par le navigateur,
+ * et la partie se retrouve zoomée à 200 %. `manipulation` coupe ce geste sans
+ * toucher au défilement.
+ */
+button,
+[role='button'],
+label {
+  touch-action: manipulation;
 }
 
 /**
@@ -86,7 +115,84 @@ body {
   mix-blend-mode: overlay;
 }
 
-/* --- Les cases ---------------------------------------------------------- */
+/* --- La grille et ses cases --------------------------------------------- */
+
+/**
+ * La grille tient dans la place qu'on lui laisse. Toujours.
+ *
+ * C'est la décision qui rend ce jeu jouable au téléphone. Avant, la grille se
+ * dimensionnait sur la **largeur** seule : six lignes de cases larges poussaient
+ * le clavier trois cents pixels sous le pli, et il fallait faire défiler entre
+ * chaque lettre — donc jouer sans voir ce qu'on écrit.
+ *
+ * `.grille-zone` est déclarée conteneur de requête *en taille* : ses deux
+ * dimensions deviennent lisibles en `cqi` / `cqh` depuis l'intérieur. La case
+ * est alors le plus petit des deux ajustements — celui qui remplit la largeur,
+ * celui qui remplit la hauteur — et la grille se déduit d'elle. Aucun JavaScript
+ * ne mesure quoi que ce soit, donc rien ne saute d'une image à l'autre quand le
+ * navigateur replie sa barre d'adresse.
+ *
+ * `--colonnes` et `--lignes` sont posées par `Grid.tsx` : elles viennent des
+ * options de la table (5 à 9 lettres, 4 à 8 essais).
+ */
+.grille-zone {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.grille {
+  --jour: 0.375rem;
+  /* Repli si les unités de conteneur manquent : on retrouve l'ancien calage sur
+     la largeur, qui n'est pas idéal mais reste jouable. */
+  --case: 4.2rem;
+  --case: min(
+    (100cqi - (var(--colonnes) - 1) * var(--jour)) / var(--colonnes),
+    (100cqh - (var(--lignes) - 1) * var(--jour)) / var(--lignes),
+    4.2rem
+  );
+  display: grid;
+  gap: var(--jour);
+  width: calc(var(--case) * var(--colonnes) + (var(--colonnes) - 1) * var(--jour));
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+/**
+ * Le paysage écrasé : la grille et le clavier se mettent côte à côte.
+ *
+ * Un téléphone couché offre 390 pixels de haut. Empilés, l'en-tête, la grille,
+ * la silhouette et les trois rangées de touches se partagent cette hauteur, et
+ * la grille tombe à trois pixels par case — elle « rentre », mais on ne joue
+ * plus, on devine. Or la largeur, elle, est devenue immense.
+ *
+ * On refuse donc l'empilement plutôt que de réduire : la grille prend la moitié
+ * gauche et se cale sur la hauteur, le clavier prend la droite et se centre.
+ * Personne n'a besoin de tourner son téléphone, et rien n'est rétréci.
+ *
+ * Le seuil est en hauteur et non en orientation seule : une tablette couchée a
+ * huit cents pixels de haut et n'a aucun besoin de ce traitement.
+ */
+@media (orientation: landscape) and (max-height: 560px) {
+  .duel-corps {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.7rem;
+  }
+
+  .duel-grille {
+    flex: 1 1 46%;
+    min-width: 0;
+  }
+
+  .duel-clavier {
+    flex: 1 1 54%;
+    min-width: 0;
+    align-self: center;
+  }
+}
 
 .case {
   position: relative;
@@ -97,7 +203,9 @@ body {
   background: var(--color-case);
   box-shadow: inset 0 0 0 2px var(--color-arete);
   font-family: var(--font-display);
-  font-size: clamp(1.1rem, 4.6vw, 2rem);
+  /* La lettre suit la case au lieu de suivre l'écran : une grille de neuf
+     lettres et une grille de cinq ne se lisent pas à la même échelle. */
+  font-size: min(2rem, calc(var(--case, 2.4rem) * 0.52));
   line-height: 1;
   text-transform: uppercase;
   transition: background 160ms ease, box-shadow 160ms ease;
@@ -228,25 +336,51 @@ body {
 
 /* --- Le clavier ---------------------------------------------------------- */
 
+/**
+ * Une touche.
+ *
+ * 44 px de haut, sans négociation : c'est le seul endroit du jeu où l'on tape
+ * trente fois par manche, et une touche ratée coûte un essai. La **largeur**,
+ * elle, ne peut pas suivre : dix touches sur une rangée de 390 px font 33 px
+ * chacune, exactement comme le clavier natif du téléphone. On assume — c'est le
+ * geste que le pouce connaît déjà — et on compense par la hauteur et par le
+ * `padding-inline` réduit qui laisse le jour entre deux touches.
+ */
 .touche {
   display: grid;
   place-items: center;
   min-width: 0;
-  padding: 0.7rem 0.15rem;
+  min-height: 44px;
+  padding: 0.5rem 0.15rem;
   border: 0;
   border-radius: 5px;
   background: #1c3070;
   color: var(--color-craie);
   font-family: var(--font-sans);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
+  /* Deux lettres tapées vite au même endroit ne doivent jamais zoomer l'écran. */
+  touch-action: manipulation;
   transition: background 120ms ease, transform 80ms ease;
 }
 
-.touche:hover:not(:disabled) {
-  background: #264090;
+/** Valider et Effacer portent un mot, pas une lettre : ils se serrent. */
+.touche--commande {
+  padding-inline: 0.2rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Le survol n'existe pas au doigt, et un fond « survolé » qui reste collé après
+   un tap fait croire à une lettre sélectionnée. On le réserve aux pointeurs
+   qui savent survoler. */
+@media (hover: hover) and (pointer: fine) {
+  .touche:hover:not(:disabled) {
+    background: #264090;
+  }
 }
 
 .touche:active:not(:disabled) {
@@ -280,7 +414,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 0.7rem 1.1rem;
+  /* 44 px de haut au minimum : un bouton plus court se rate au pouce. */
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
   border: 0;
   border-radius: 8px;
   background: var(--color-place);
@@ -288,11 +424,14 @@ body {
   font-weight: 800;
   letter-spacing: 0.01em;
   cursor: pointer;
+  touch-action: manipulation;
   transition: filter 120ms ease, transform 80ms ease;
 }
 
-.btn:hover:not(:disabled) {
-  filter: brightness(1.1);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
 }
 
 .btn:active:not(:disabled) {
@@ -316,8 +455,50 @@ body {
   box-shadow: inset 0 0 0 1px var(--color-arete);
 }
 
+/**
+ * Un choix de réglage.
+ *
+ * Ces pastilles étaient hautes de 32 px : sous les 44 px, on en rate une sur
+ * trois au pouce, et se tromper de longueur de mot fausse toute la partie.
+ */
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+/**
+ * Les encoches et la barre d'accueil.
+ *
+ * Un bouton posé sous la barre d'accueil d'un iPhone est un bouton mort : le
+ * geste de retour à l'accueil le mange. Le clavier du jeu vit au ras du bas de
+ * l'écran, c'est donc lui qui porte la réserve.
+ */
+.marge-basse {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.marge-haute {
+  padding-top: max(0.4rem, env(safe-area-inset-top));
+}
+
+.marge-cotes {
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+}
+
 .champ {
   width: 100%;
+  min-height: 44px;
   padding: 0.6rem 0.8rem;
   border: 0;
   border-radius: 8px;
@@ -335,6 +516,27 @@ body {
 
 .tnum {
   font-variant-numeric: tabular-nums;
+}
+
+/**
+ * L'affiche cède la place au clavier système.
+ *
+ * L'accueil est le seul écran de Motustom où l'on tape du texte, donc le seul
+ * où le clavier du téléphone s'ouvre : la fenêtre de mise en page tombe alors
+ * de 844 à environ 500 pixels, et le grand titre plus le paragraphe de règles
+ * repoussaient à eux seuls le bouton d'action hors de l'écran. À cette hauteur
+ * là, on n'est plus en train de lire l'affiche — on est en train de remplir le
+ * formulaire. Le titre maigrit, la présentation se retire ; elle revient dès
+ * que le clavier se referme.
+ */
+@media (max-height: 620px) {
+  .affiche__titre {
+    font-size: 2.25rem;
+  }
+
+  .affiche__texte {
+    display: none;
+  }
 }
 
 /* --- La signature de l'auteur -------------------------------------------- */

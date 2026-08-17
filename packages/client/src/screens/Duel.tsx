@@ -7,6 +7,17 @@
  * grille sur un écran large, et juste au-dessus du clavier sur un téléphone —
  * jamais derrière un onglet, jamais plus bas que le pli.
  *
+ * **L'écran ne défile pas.** C'est la règle qui gouverne tout le reste ici : la
+ * hauteur est découpée une fois pour toutes en trois bandes — l'en-tête, la
+ * grille, le clavier —, et la grille prend ce qui reste après les deux autres
+ * (voir `.grille-zone` dans la feuille de style). Un jeu de frappe où il faut
+ * faire défiler entre deux lettres est un jeu où l'on tape à l'aveugle : c'était
+ * le cas au téléphone, où le clavier commençait trois cents pixels sous le pli.
+ *
+ * La hauteur est prise en `dvh` et non en `vh` : sur mobile, `vh` vaut la
+ * fenêtre *barre d'adresse dépliée*, et le clavier du jeu se retrouvait coupé
+ * en bas tant qu'on n'avait pas fait défiler une fois.
+ *
  * Le clavier physique est branché ici plutôt que dans le composant clavier :
  * c'est une propriété de l'écran, pas du dessin des touches, et il doit
  * fonctionner même si le clavier virtuel est hors du champ de vision.
@@ -109,9 +120,9 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   })();
 
   return (
-    <div className="plateau min-h-full">
-      <main className="relative z-10 mx-auto flex w-[min(64rem,100%)] flex-col gap-3 p-3 pb-6 sm:p-5">
-        <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="plateau flex h-[100dvh] min-h-full flex-col overflow-hidden">
+      <main className="marge-cotes marge-haute relative z-10 mx-auto flex min-h-0 w-[min(64rem,100%)] flex-1 flex-col gap-2 sm:gap-3">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div className="flex items-baseline gap-3">
             <span className="font-(family-name:--font-display) text-2xl">
               <span style={{ color: 'var(--color-place)' }}>{myScore}</span>
@@ -141,23 +152,29 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
           </div>
         </header>
 
-        {/* La silhouette est calée en haut : étirée sur la hauteur de la
-            grille, elle devenait une grande carte vide qui attirait l'œil pour
-            ne rien montrer. */}
-        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_14rem]">
-          <div className="flex flex-col gap-3">
-            <Grid
-              length={length}
-              tries={game.options.tries}
-              rows={game.rows}
-              draft={draft}
-              carry={game.carry}
-              active={game.canGuess}
-              flipRow={flipRow}
-              shake={shake}
-            />
+        {/* Le corps : la grille et le clavier. En portrait ils s'empilent, en
+            paysage écrasé ils se mettent côte à côte — voir `.duel-corps`. */}
+        <div className="duel-corps flex min-h-0 flex-1 flex-col gap-2 sm:gap-3">
+        {/* La bande souple : elle prend toute la hauteur que l'en-tête et le
+            clavier laissent, et la grille s'y ajuste. La silhouette est calée
+            en haut — étirée sur la hauteur de la grille, elle devenait une
+            grande carte vide qui attirait l'œil pour ne rien montrer. */}
+        <div className="duel-grille flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+          <div className="flex min-h-0 flex-1 flex-col gap-2">
+            <div className="grille-zone flex-1">
+              <Grid
+                length={length}
+                tries={game.options.tries}
+                rows={game.rows}
+                draft={draft}
+                carry={game.carry}
+                active={game.canGuess}
+                flipRow={flipRow}
+                shake={shake}
+              />
+            </div>
 
-            <p className="text-center text-xs text-(--color-craie-pale)">
+            <p className="shrink-0 text-center text-xs text-(--color-craie-pale)">
               {game.canGuess
                 ? `${String(game.triesLeft[seat] ?? 0)} essais restants`
                 : game.solved[seat] === true
@@ -170,26 +187,47 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             </p>
           </div>
 
-          <Shadow
-            length={length}
-            tries={game.options.tries}
-            rows={game.shadow}
-            name={nameAtSeat(room, other)}
-            status={shadowStatus}
-          />
+          {/* Deux dessins de la même silhouette, un seul affiché : sur écran
+              large elle se déplie en colonne, au téléphone elle se couche. */}
+          <div className="hidden w-56 shrink-0 lg:block">
+            <Shadow
+              length={length}
+              tries={game.options.tries}
+              rows={game.shadow}
+              name={nameAtSeat(room, other)}
+              status={shadowStatus}
+            />
+          </div>
         </div>
 
-        <Keyboard
-          letters={game.letters}
-          disabled={!game.canGuess}
-          onLetter={type}
-          onBackspace={backspace}
-          onSubmit={() => void submitGuess()}
-        />
+        {/* Le bas de l'écran : ce sur quoi le pouce tape, et rien d'autre. */}
+        <div className="duel-clavier marge-basse flex shrink-0 flex-col justify-center gap-2">
+          <div className="lg:hidden">
+            <Shadow
+              compact
+              length={length}
+              tries={game.options.tries}
+              rows={game.shadow}
+              name={nameAtSeat(room, other)}
+              status={shadowStatus}
+            />
+          </div>
 
-        <p className="text-center text-[11px] text-(--color-craie-pale)">
-          {optionsSummary(game.options)}
-        </p>
+          <Keyboard
+            letters={game.letters}
+            disabled={!game.canGuess}
+            onLetter={type}
+            onBackspace={backspace}
+            onSubmit={() => void submitGuess()}
+          />
+
+          {/* Le rappel des règles se consulte, il ne se joue pas : au téléphone
+              il céderait sa ligne au clavier, on le replie derrière l'en-tête. */}
+          <p className="hidden text-center text-[11px] text-(--color-craie-pale) sm:block">
+            {optionsSummary(game.options)}
+          </p>
+        </div>
+        </div>
       </main>
 
       <AnimatePresence>
