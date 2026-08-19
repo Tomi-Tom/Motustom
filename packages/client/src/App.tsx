@@ -80,9 +80,18 @@ export default function App(): JSX.Element {
     <>
       {screen}
 
+      {/*
+        `pointer-events-none` : ce bandeau se lit, il ne se touche pas.
+
+        Posé en haut sur toute la largeur, il recouvrait la moitié haute du
+        bouton « ← Arcade » — c'est-à-dire qu'il coupait la sortie du jeu au
+        moment précis où la connexion vient de tomber, seul moment où il
+        s'affiche et où l'on a le plus de raisons de vouloir partir. Un message
+        qui ne porte aucune commande n'a aucune raison d'intercepter un tap.
+      */}
       {!connected && (
         <p
-          className="fixed inset-x-0 top-0 z-30 py-1.5 text-center text-xs font-bold"
+          className="pointer-events-none fixed inset-x-0 top-0 z-30 py-1.5 text-center text-xs font-bold"
           style={{ background: 'var(--color-place)' }}
         >
           Connexion perdue — on réessaie…

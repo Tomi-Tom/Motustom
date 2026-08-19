@@ -554,6 +554,7 @@ label {
  * disparaît.
  */
 .signature__nom {
+  position: relative;
   color: var(--color-craie-pale);
   padding-bottom: 3px;
   font-weight: 700;
@@ -564,6 +565,20 @@ label {
   transition:
     background-size 260ms ease,
     color 160ms ease;
+}
+
+/*
+ * La zone du doigt, étendue sans que le nom grossisse.
+ *
+ * Quinze pixels de haut : à la souris c'est une cible, au pouce c'est un
+ * hasard. Les commandes de cet écran ont leur plancher de 44 px ; le crédit y
+ * avait échappé parce qu'il ne ressemble pas à une commande, ce qui est
+ * exactement le motif que `docs/mobile.md` décrit.
+ */
+.signature__nom::after {
+  content: '';
+  position: absolute;
+  inset: -0.95rem -0.6rem;
 }
 
 .signature__nom:hover,
