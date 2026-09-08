@@ -37,6 +37,7 @@ import { leaveTable, rematch, submitGuess } from '../lib/actions.js';
 import { useCountdown } from '../lib/clock.js';
 import { myStatus } from '../lib/duelStatus.js';
 import { onGameEvent } from '../lib/events.js';
+import { presenceLabel } from '../lib/presence.js';
 import { nameAtSeat, useStore } from '../lib/store.js';
 
 export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Element {
@@ -106,6 +107,17 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const deadline = room.deadlines[seat] ?? null;
   const remaining = useCountdown(deadline, clockOffset);
   const otherRemaining = useCountdown(room.deadlines[other] ?? null, clockOffset);
+
+  // La présence de l'adversaire : le serveur la calcule et la diffuse à
+  // chaque `sync` (`rooms.ts:roomView`), et aucun écran ne la lisait — un
+  // adversaire parti restait affiché comme s'il jouait encore (P1 de l'audit).
+  const otherPlayer = room.players.find((player) => player.seat === other);
+  const otherPresenceMs = useCountdown(
+    otherPlayer?.connected === false ? (otherPlayer.disconnectedUntil ?? null) : null,
+    clockOffset,
+  );
+  const presence =
+    otherPlayer === undefined ? null : presenceLabel(otherPlayer.name, otherPlayer.connected, otherPresenceMs);
 
   if (game === null) {
     return (
@@ -211,7 +223,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
               tries={game.options.tries}
               rows={game.shadow}
               name={nameAtSeat(room, other)}
-              status={shadowStatus}
+              status={presence ?? shadowStatus}
             />
           </div>
         </div>
@@ -225,7 +237,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
               tries={game.options.tries}
               rows={game.shadow}
               name={nameAtSeat(room, other)}
-              status={shadowStatus}
+              status={presence ?? shadowStatus}
             />
           </div>
 
