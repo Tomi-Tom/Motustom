@@ -121,6 +121,7 @@ export default function App(): JSX.Element {
               exit={{ opacity: 0, y: -8 }}
             >
               {notice.message}
+              {notice.count > 1 && <span className="tnum"> ×{notice.count}</span>}
             </motion.p>
           ))}
         </AnimatePresence>

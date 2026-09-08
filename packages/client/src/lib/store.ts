@@ -20,6 +20,8 @@ export interface Notice {
   id: number;
   message: string;
   tone: 'info' | 'error';
+  /** Combien de fois le même avis est arrivé sans qu'on ait eu le temps de le lire. */
+  count: number;
 }
 
 interface StoreState {
@@ -55,6 +57,7 @@ interface StoreState {
 }
 
 let noticeId = 0;
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useStore = create<StoreState>((set, get) => ({
   connected: false,
@@ -113,10 +116,26 @@ export const useStore = create<StoreState>((set, get) => ({
   bump: () => set({ shake: get().shake + 1 }),
 
   pushNotice: (message, tone = 'info') => {
-    noticeId += 1;
-    const notice: Notice = { id: noticeId, message, tone };
-    set({ notices: [...get().notices, notice] });
-    setTimeout(() => get().dropNotice(notice.id), 3200);
+    if (noticeTimer !== null) clearTimeout(noticeTimer);
+
+    const current = get().notices[0];
+    let id: number;
+    if (current !== undefined && current.message === message) {
+      // Le même avis qui revient pendant qu'il s'affiche encore ne s'empile
+      // pas : il se recompte, et son délai repart pour qu'on ait le temps de
+      // le lire (huit taps sur « Valider » ne produisent plus huit bandeaux).
+      id = current.id;
+      set({ notices: [{ ...current, count: current.count + 1 }] });
+    } else {
+      noticeId += 1;
+      id = noticeId;
+      // Un seul avis à la fois : le suivant remplace le précédent.
+      set({ notices: [{ id, message, tone, count: 1 }] });
+    }
+
+    noticeTimer = setTimeout(() => {
+      if (get().notices[0]?.id === id) get().dropNotice(id);
+    }, 3200);
   },
 
   dropNotice: (id) => set({ notices: get().notices.filter((notice) => notice.id !== id) }),
