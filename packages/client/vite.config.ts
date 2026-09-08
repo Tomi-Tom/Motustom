@@ -24,4 +24,8 @@ export default defineConfig({
       '/socket.io': { target: 'http://localhost:3006', ws: true },
     },
   },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
 });
