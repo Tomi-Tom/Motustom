@@ -17,7 +17,7 @@
     "build": "npm run build -w @motustom/engine && npm run build -w @motustom/client",
     "start": "npm run start -w @motustom/server",
     "dictionaries": "node tools/build-dictionaries.mjs",
-    "test": "npm run test -w @motustom/engine && npm run test -w @motustom/client",
+    "test": "npm run build -w @motustom/engine && npm run test -w @motustom/engine && npm run test -w @motustom/server && npm run test -w @motustom/client",
     "typecheck": "npm run build -w @motustom/engine && npm run typecheck -w @motustom/engine && npm run typecheck -w @motustom/server && npm run typecheck -w @motustom/client"
   },
   "devDependencies": {
