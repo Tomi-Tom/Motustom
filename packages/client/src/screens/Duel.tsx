@@ -35,6 +35,8 @@ import { Shadow } from '../components/Shadow.js';
 import { optionsSummary } from '../components/Options.js';
 import { leaveTable, rematch, submitGuess } from '../lib/actions.js';
 import { useCountdown } from '../lib/clock.js';
+import { myStatus } from '../lib/duelStatus.js';
+import { onGameEvent } from '../lib/events.js';
 import { nameAtSeat, useStore } from '../lib/store.js';
 
 export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Element {
@@ -90,6 +92,17 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
     return () => window.removeEventListener('keydown', onKey);
   }, [type, backspace]);
 
+  // La riposte se fait savoir : sans ça, celui qu'elle concerne ne l'apprend
+  // jamais (P0 de l'audit). L'évènement est diffusé aux deux sièges ; seul
+  // celui qu'il vise réagit.
+  useEffect(() => {
+    return onGameEvent((event) => {
+      if (event.type === 'riposte-opened' && event.seat === seat) {
+        useStore.getState().pushNotice('Riposte : il vous reste un seul essai pour égaliser.', 'error');
+      }
+    });
+  }, [seat]);
+
   const deadline = room.deadlines[seat] ?? null;
   const remaining = useCountdown(deadline, clockOffset);
   const otherRemaining = useCountdown(room.deadlines[other] ?? null, clockOffset);
@@ -105,6 +118,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const roundOver = game.round.phase === 'over';
   const myScore = game.scores[seat] ?? 0;
   const otherScore = game.scores[other] ?? 0;
+  const my = myStatus(game, seat);
 
   /** Ce que fait l'adversaire, dit en une phrase plutôt qu'en icônes. */
   const shadowStatus = ((): string => {
@@ -176,7 +190,9 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
 
             <p className="shrink-0 text-center text-xs text-(--color-craie-pale)">
               {game.canGuess
-                ? `${String(game.triesLeft[seat] ?? 0)} essais restants`
+                ? my.riposte
+                  ? 'Riposte : il vous reste un seul essai pour égaliser.'
+                  : `${String(my.triesLeft)} essais restants`
                 : game.solved[seat] === true
                   ? 'Vous avez trouvé.'
                   : game.outOfTime[seat] === true
