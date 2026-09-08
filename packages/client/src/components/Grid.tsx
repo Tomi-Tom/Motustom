@@ -19,6 +19,8 @@ import { type CSSProperties, type JSX } from 'react';
 
 import type { Mark } from '@motustom/engine';
 
+import { caseLabel } from '../lib/a11y.js';
+
 export interface GridProps {
   length: number;
   tries: number;
@@ -77,6 +79,7 @@ export function Grid({
               // Le décalage fait lire la ligne de gauche à droite plutôt que de
               // la retourner d'un bloc.
               style={index === flipRow ? { animationDelay: `${String(at * 70)}ms` } : undefined}
+              aria-label={caseLabel(row.word[at] ?? '', row.marks[at] ?? 'none')}
             >
               <span className="case__lettre">{row.word[at] ?? ''}</span>
             </div>
