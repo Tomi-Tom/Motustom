@@ -1,0 +1,64 @@
+// packages/client/src/screens/Duel.test.tsx
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { GameView, RoomView } from '@motustom/engine';
+
+// Sans ce mock, `Duel.tsx` → `lib/actions.ts` → `lib/socket.ts` ouvre une
+// vraie connexion Socket.IO au chargement du module (voir le préambule de
+// cette partie).
+vi.mock('../lib/socket.js', () => ({
+  socket: { on: vi.fn(), off: vi.fn(), connected: true },
+  request: vi.fn(),
+  RequestError: class RequestError extends Error {},
+  ACK_TIMEOUT_MS: 8000,
+}));
+
+const { Duel } = await import('./Duel.js');
+const { useStore } = await import('../lib/store.js');
+
+const options = {
+  lang: 'fr' as const, length: 6 as const, tries: 6, rounds: 3,
+  firstLetter: true, riposte: true, carryOver: true, clockSec: 90,
+};
+
+const room: RoomView = {
+  code: 'ABCD',
+  status: 'playing',
+  options,
+  hostId: 'p1',
+  players: [
+    { id: 'p1', name: 'Alice', seat: 0, connected: true, isHost: true, isBot: false, disconnectedUntil: null },
+    { id: 'p2', name: 'Bob', seat: 1, connected: true, isHost: false, isBot: false, disconnectedUntil: null },
+  ],
+  reconnectGraceMs: 60_000,
+  deadlines: [null, null],
+};
+
+function gameOver(): GameView {
+  return {
+    seat: 0,
+    options,
+    round: { index: 2, length: 6, phase: 'over', firstLetter: 'P', word: 'PROMIS', winner: 0, firstSolver: 0 },
+    rows: [], shadow: [], letters: {}, carry: [],
+    scores: [2, 1], needed: 2,
+    solved: [true, false], outOfTime: [false, false], spentMs: [0, 0],
+    triesLeft: [5, 4], canGuess: false, over: true, champion: 0,
+  };
+}
+
+describe('l’écran de duel annonce le verdict', () => {
+  afterEach(() => {
+    cleanup();
+    useStore.setState({ game: null, draft: '', notices: [] });
+  });
+
+  it('porte le verdict dans une région annoncée aux lecteurs d’écran', () => {
+    useStore.setState({ game: gameOver() });
+    render(<Duel room={room} seat={0} />);
+
+    const verdict = screen.getByRole('status');
+    expect(verdict).toHaveTextContent('Fin de la partie');
+    expect(verdict).toHaveTextContent('Vous gagnez');
+  });
+});

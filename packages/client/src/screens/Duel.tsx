@@ -269,6 +269,8 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
           >
             <motion.div
               className="carte flex w-[min(28rem,100%)] flex-col items-center gap-3 p-6 text-center"
+              role="status"
+              aria-live="assertive"
               initial={{ scale: 0.94, y: 8 }}
               animate={{ scale: 1, y: 0 }}
             >

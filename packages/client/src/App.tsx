@@ -95,6 +95,8 @@ export default function App(): JSX.Element {
         <p
           className="pointer-events-none fixed inset-x-0 top-0 z-30 py-1.5 text-center text-xs font-bold"
           style={{ background: 'var(--color-place)' }}
+          role="status"
+          aria-live="assertive"
         >
           Connexion perdue — on réessaie…
         </p>
@@ -107,7 +109,11 @@ export default function App(): JSX.Element {
         vient de la manquer, et lui cache donc le contrôle dont il a besoin.
         En haut, ils ne masquent qu'un score déjà lu.
       */}
-      <div className="pointer-events-none fixed inset-x-0 top-14 z-30 flex flex-col items-center gap-2 px-4">
+      <div
+        className="pointer-events-none fixed inset-x-0 top-14 z-30 flex flex-col items-center gap-2 px-4"
+        role="status"
+        aria-live="polite"
+      >
         <AnimatePresence>
           {notices.map((notice) => (
             <motion.p
