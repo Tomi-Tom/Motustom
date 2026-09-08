@@ -12,6 +12,7 @@ import { useEffect, type JSX } from 'react';
 import type { SyncPayload } from '@motustom/engine';
 
 import { joinTable } from './lib/actions.js';
+import { emitGameEvents } from './lib/events.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { useRoute } from './lib/router.js';
 import { socket } from './lib/socket.js';
@@ -33,6 +34,7 @@ export default function App(): JSX.Element {
 
     const onSync = (payload: SyncPayload): void => {
       store.applySync(payload.room, payload.game, payload.serverNow);
+      emitGameEvents(payload.events);
     };
     const onNotice = (payload: { message: string; tone: 'info' | 'error' }): void => {
       store.pushNotice(payload.message, payload.tone);
