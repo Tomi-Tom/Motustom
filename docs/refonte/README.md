@@ -17,8 +17,12 @@ sous `docs/refonte/`.
 
 ## Où en est-on
 
-**Vague 1, lancée le 8 septembre 2026 et mise en pause le même jour.** Le
-périmètre de cette vague pour ce dépôt : les parties 1, 2 et 4 du plan (corrections qui rendent le jeu vrai, socle de test de rendu, rythme). Les parties 3, 5 et 6 (paquet commun, identité et motion, vérification finale) forment la vague 2, qui attend la publication de `@tombp/arcade`.
+**Vague 1, lancée et terminée le 8 septembre 2026** (reprise et close le
+9 septembre 2026). Le périmètre de cette vague pour ce dépôt : les parties 1,
+2 et 4 du plan (corrections qui rendent le jeu vrai, socle de test de rendu,
+rythme). Les parties 3, 5 et 6 (paquet commun, identité et motion,
+vérification finale) forment la vague 2, qui attend la publication de
+`@tombp/arcade`.
 
 **Commits terminés dans cette vague** (chacun est une tâche du plan, testée) :
 
@@ -31,15 +35,12 @@ périmètre de cette vague pour ce dépôt : les parties 1, 2 et 4 du plan (corr
 - `57886c0` Les avis se recomptent au lieu de s'empiler : huit taps ne recouvrent plus la grille
 - `6efb69a` La riposte se fait savoir : le riposteur apprend qu'il n'a plus qu'un essai
 - `d14067d` Rebranche le flux d'évènements du serveur : plus rien ne se jette à App.tsx
+- `d6cbd70` Mesure le rythme d'un duel par simulation : la cible est déjà atteinte
 
-**Travail en cours au moment de la pause**, non commité, laissé tel quel sur le
-disque de Tom (`git status` au moment de la pause) :
-
-```
-     M packages/engine/src/index.ts
-    ?? packages/engine/src/simulate.test.ts
-    ?? packages/engine/src/simulate.ts
-```
+**Vague 1 terminée.** Les parties 1, 2 et 4 sont commitées, `npm run
+typecheck` et `npm test` passent en entier (128 tests : 101 engine, 7 server,
+20 client). La vague 2 (parties 3, 5, 6) attend la publication de
+`@tombp/arcade`.
 
 
 ## Reprendre
