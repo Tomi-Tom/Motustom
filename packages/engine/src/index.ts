@@ -9,4 +9,5 @@ export * from './protocol.js';
 export * from './transport.js';
 export * from './channel.js';
 export * from './bot.js';
+export * from './simulate.js';
 export { createSeededRng } from './rng.js';
