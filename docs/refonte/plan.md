@@ -1633,7 +1633,7 @@ rendu — le point se vérifie visuellement.
 Corrige un P1 majeur (section B) : « la fin de partie ne donne aucune raison
 de revenir » — pas de récapitulatif, pas de mot manqué, pas de série.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/lib/recap.test.ts
@@ -1653,11 +1653,11 @@ de revenir » — pas de récapitulatif, pas de mot manqué, pas de série.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- recap`
   Attendu : ÉCHEC — `Cannot find module './recap.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```ts
   // packages/client/src/lib/recap.ts
@@ -1699,11 +1699,11 @@ de revenir » — pas de récapitulatif, pas de mot manqué, pas de série.
   `recapLines` ci-dessus. Si Tom tranche pour une source, une deuxième petite
   tâche ajoutera une ligne `definition` optionnelle au même endroit.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- recap`
   Attendu : `Tests 1 passed (1)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Le récapitulatif de fin de partie donne enfin une raison de revenir"`
 
 ### Tâche 7 : le moteur de bruitages

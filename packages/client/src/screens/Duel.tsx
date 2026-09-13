@@ -38,6 +38,7 @@ import { useCountdown } from '../lib/clock.js';
 import { myStatus } from '../lib/duelStatus.js';
 import { onGameEvent } from '../lib/events.js';
 import { presenceLabel } from '../lib/presence.js';
+import { recapLines, type RoundRecap } from '../lib/recap.js';
 import { nameAtSeat, useStore } from '../lib/store.js';
 
 export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Element {
@@ -100,6 +101,36 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
     return onGameEvent((event) => {
       if (event.type === 'riposte-opened' && event.seat === seat) {
         useStore.getState().pushNotice('Riposte : il vous reste un seul essai pour égaliser.', 'error');
+      }
+    });
+  }, [seat]);
+
+  /**
+   * Le journal des manches passées, tenu ici parce qu'il n'existe nulle part
+   * ailleurs : `GameView` ne porte que la manche courante, et le serveur ne
+   * garde pas d'historique. On le reconstitue depuis le bus d'évènements —
+   * combien de fois j'ai proposé un mot, si j'ai fini par le trouver — et il
+   * alimente le récapitulatif de l'écran de fin.
+   */
+  const [historique, setHistorique] = useState<RoundRecap[]>([]);
+  const essais = useRef(0);
+  const trouveEn = useRef<number | null>(null);
+
+  useEffect(() => {
+    return onGameEvent((event) => {
+      if (event.type === 'round-started') {
+        essais.current = 0;
+        trouveEn.current = null;
+        return;
+      }
+      if (event.type === 'guessed' && event.seat === seat) {
+        essais.current += 1;
+        if (event.solved) trouveEn.current = essais.current;
+        return;
+      }
+      if (event.type === 'round-over') {
+        const solvedIn = trouveEn.current;
+        setHistorique((passe) => [...passe, { word: event.word, winner: event.winner, mySolvedIn: solvedIn }]);
       }
     });
   }, [seat]);
@@ -276,7 +307,11 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                 }
                 couleur={game.champion === null ? 'neutre' : game.champion === seat ? 'gagne' : 'perdu'}
                 chiffre={`${String(myScore)} – ${String(otherScore)}`}
-                lignes={[`Le mot de la dernière manche était ${game.round.word ?? '—'}.`]}
+                lignes={
+                  historique.length > 0
+                    ? recapLines(historique, seat)
+                    : [`Le mot de la dernière manche était ${game.round.word ?? '—'}.`]
+                }
                 surRejouer={() => void rematch()}
               />
             ) : (
