@@ -1306,7 +1306,7 @@ test, sa vérification visuelle.
 - Modifier : `packages/client/src/styles.css:23-39`
 - Test : `packages/client/src/styles.test.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/styles.test.ts
@@ -1328,12 +1328,12 @@ test, sa vérification visuelle.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- styles`
   Attendu : ÉCHEC — les anciennes valeurs (`#071232`, `#14265e`, `#d92b2b`…)
   ne correspondent pas
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```css
   /* packages/client/src/styles.css — remplace le bloc @theme, lignes 23-39 */
@@ -1360,11 +1360,11 @@ test, sa vérification visuelle.
   }
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- styles`
   Attendu : `Tests 1 passed (1)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Palette : le studio, l'antenne, l'enseigne et l'ampoule"`
 
 ### Tâche 2 : la typographie (Oswald pour le tableau, latin seulement)

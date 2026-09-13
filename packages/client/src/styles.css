@@ -24,18 +24,22 @@
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Archivo Black', 'Archivo Variable', ui-sans-serif, sans-serif;
 
-  /* Le bleu du plateau, du plus profond au plus clair. */
-  --color-nuit: #071232;
-  --color-plateau: #0b1a4a;
-  --color-case: #14265e;
-  --color-arete: #1e3576;
+  /* Le studio, à 20 h 05 : noir de studio, châssis d'antenne. */
+  --color-nuit: #0A1230;
+  --color-plateau: #0D1740;
+  --color-case: #132A6B;
+  --color-arete: #1E3576;
 
-  /* Les deux marques, et rien d'autre en couleur vive. */
-  --color-place: #d92b2b;
-  --color-ailleurs: #f2c230;
+  /* Les deux marques, tenues depuis toujours : rouge d'enseigne, jaune d'ampoule. */
+  --color-place: #E0332B;
+  --color-ailleurs: #F5C518;
 
-  --color-craie: #eef2ff;
-  --color-craie-pale: #9fb0dd;
+  /* Le blanc de projecteur : crème, pas bleuté — c'est ce qui donne l'émail. */
+  --color-craie: #F2EFE6;
+  --color-craie-pale: #A9AFC9;
+
+  /* Le métal : l'arête des volets, les séparations, l'inactif. */
+  --color-acier: #8A93A8;
 }
 
 :root {
