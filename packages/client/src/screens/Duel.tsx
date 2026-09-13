@@ -24,7 +24,7 @@
  */
 
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 
 import type { RoomView } from '@motustom/engine';
 import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
@@ -173,9 +173,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             )}
             <LienArcade id="TBP-007" />
             <BoutonSon />
-            <button type="button" className="btn btn--sourd text-xs" onClick={() => void leaveTable()}>
-              Abandonner
-            </button>
+            <MenuPartie />
           </div>
         </header>
 
@@ -186,7 +184,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             clavier laissent, et la grille s'y ajuste. La silhouette est calée
             en haut — étirée sur la hauteur de la grille, elle devenait une
             grande carte vide qui attirait l'œil pour ne rien montrer. */}
-        <div className="duel-grille flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+        <div className="duel-grille flex min-h-0 flex-1 gap-3">
           <div className="flex min-h-0 flex-1 flex-col gap-2">
             <div className="grille-zone flex-1">
               <Grid
@@ -216,9 +214,12 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             </p>
           </div>
 
-          {/* Deux dessins de la même silhouette, un seul affiché : sur écran
-              large elle se déplie en colonne, au téléphone elle se couche. */}
-          <div className="hidden w-56 shrink-0 lg:block">
+          {/* Un seul dessin, une seule colonne, à droite de ma grille et à
+              toutes les tailles. Le timbre couché du téléphone faisait des
+              cases de six pixels fixes : on voyait qu'il se passait quelque
+              chose, on ne voyait pas quoi. En colonne, la case suit la
+              largeur qu'on lui donne. */}
+          <div className="duel-silhouette shrink-0">
             <Shadow
               length={length}
               tries={game.options.tries}
@@ -231,17 +232,6 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
 
         {/* Le bas de l'écran : ce sur quoi le pouce tape, et rien d'autre. */}
         <div className="duel-clavier marge-basse flex shrink-0 flex-col justify-center gap-2">
-          <div className="lg:hidden">
-            <Shadow
-              compact
-              length={length}
-              tries={game.options.tries}
-              rows={game.shadow}
-              name={nameAtSeat(room, other)}
-              status={presence ?? shadowStatus}
-            />
-          </div>
-
           <Keyboard
             letters={game.letters}
             disabled={!game.canGuess}
@@ -322,6 +312,62 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * Le menu de la partie : « Abandonner », et ce qu'on y ajoutera.
+ *
+ * Le bouton d'abandon était jusqu'ici l'élément le plus proéminent de
+ * l'en-tête, juste au-dessus de la grille, sur le trajet du pouce. La sortie
+ * d'un jeu ne se met pas là où l'on tape.
+ *
+ * Un état React plutôt qu'un `<details>` : tant que le menu est fermé, son
+ * contenu n'existe pas du tout — ni pour le pouce, ni pour le lecteur
+ * d'écran, ni pour la tabulation. Un `<details>` fermé garde ses enfants dans
+ * l'arbre, et c'est précisément ce qu'on ne veut pas d'une commande qui met
+ * fin à la partie.
+ */
+function MenuPartie(): JSX.Element {
+  const [ouvert, setOuvert] = useState(false);
+  const boite = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const fermer = (event: Event): void => {
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
+      if (event.type === 'pointerdown' && event.target instanceof Node && boite.current?.contains(event.target) === true) {
+        return;
+      }
+      setOuvert(false);
+    };
+    window.addEventListener('keydown', fermer);
+    window.addEventListener('pointerdown', fermer);
+    return () => {
+      window.removeEventListener('keydown', fermer);
+      window.removeEventListener('pointerdown', fermer);
+    };
+  }, [ouvert]);
+
+  return (
+    <div className="duel-menu" ref={boite}>
+      <button
+        type="button"
+        className="btn btn--sourd duel-menu__bouton"
+        aria-label="Options de la partie"
+        aria-expanded={ouvert}
+        onClick={() => setOuvert((etat) => !etat)}
+      >
+        ⋯
+      </button>
+      {ouvert && (
+        <div className="duel-menu__corps carte">
+          <button type="button" className="btn btn--sourd w-full" onClick={() => void leaveTable()}>
+            Abandonner
+          </button>
+        </div>
+      )}
     </div>
   );
 }

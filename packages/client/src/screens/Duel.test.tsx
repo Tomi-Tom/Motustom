@@ -81,4 +81,11 @@ describe('l’écran de duel annonce le verdict', () => {
     // partie reste dit à voix haute, ailleurs qu'avant.
     expect(screen.getByRole('status')).toHaveTextContent('VOUS GAGNEZ');
   });
+
+  it('tient son en-tête sur une seule ligne, et replie « Abandonner » derrière un menu', () => {
+    useStore.setState({ game: gameOver() });
+    render(<Duel room={room} seat={0} />);
+    expect(screen.queryByRole('button', { name: /^abandonner$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /options de la partie|⋯/i })).toBeInTheDocument();
+  });
 });
