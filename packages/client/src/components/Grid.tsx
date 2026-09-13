@@ -19,7 +19,9 @@ import { type CSSProperties, type JSX } from 'react';
 
 import type { Mark } from '@motustom/engine';
 
+import { clac } from '../audio/bruitages.js';
 import { caseLabel } from '../lib/a11y.js';
+import { Volet } from './Volet.js';
 
 export interface GridProps {
   length: number;
@@ -81,7 +83,12 @@ export function Grid({
               style={index === flipRow ? { animationDelay: `${String(at * 70)}ms` } : undefined}
               aria-label={caseLabel(row.word[at] ?? '', row.marks[at] ?? 'none')}
             >
-              <span className="case__lettre">{row.word[at] ?? ''}</span>
+              <Volet
+                lettre={row.word[at] ?? ''}
+                tourne={index === flipRow}
+                delaiMs={at * 70}
+                onClac={clac}
+              />
             </div>
           ))}
         </div>
