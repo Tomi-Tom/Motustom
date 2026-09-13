@@ -29,6 +29,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import type { RoomView } from '@motustom/engine';
 import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
 
+import { BarreRiposte } from '../components/BarreRiposte.js';
 import { Grid } from '../components/Grid.js';
 import { Keyboard } from '../components/Keyboard.js';
 import { Shadow } from '../components/Shadow.js';
@@ -39,6 +40,7 @@ import { myStatus } from '../lib/duelStatus.js';
 import { onGameEvent } from '../lib/events.js';
 import { presenceLabel } from '../lib/presence.js';
 import { recapLines, type RoundRecap } from '../lib/recap.js';
+import { riposteOuverte } from '../audio/bruitages.js';
 import { nameAtSeat, useStore } from '../lib/store.js';
 
 export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Element {
@@ -101,6 +103,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
     return onGameEvent((event) => {
       if (event.type === 'riposte-opened' && event.seat === seat) {
         useStore.getState().pushNotice('Riposte : il vous reste un seul essai pour égaliser.', 'error');
+        riposteOuverte();
       }
     });
   }, [seat]);
@@ -217,6 +220,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             grande carte vide qui attirait l'œil pour ne rien montrer. */}
         <div className="duel-grille flex min-h-0 flex-1 gap-3">
           <div className="flex min-h-0 flex-1 flex-col gap-2">
+            <BarreRiposte active={my.riposte} />
             <div className="grille-zone flex-1">
               <Grid
                 length={length}
@@ -262,7 +266,11 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
         </div>
 
         {/* Le bas de l'écran : ce sur quoi le pouce tape, et rien d'autre. */}
-        <div className="duel-clavier marge-basse flex shrink-0 flex-col justify-center gap-2">
+        <div
+          className={`duel-clavier marge-basse flex shrink-0 flex-col justify-center gap-2${
+            my.riposte ? ' duel-clavier--retracte' : ''
+          }`}
+        >
           <Keyboard
             letters={game.letters}
             disabled={!game.canGuess}
