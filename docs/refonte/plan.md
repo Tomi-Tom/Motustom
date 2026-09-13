@@ -1599,15 +1599,15 @@ or c'est la seule chose qui distingue ce jeu d'un Motus solitaire.
 **Fichiers :** modification CSS seule, pas de nouvelle logique à tester en
 rendu — le point se vérifie visuellement.
 
-- [ ] **Étape 1 : constater le défaut**
+- [x] **Étape 1 : constater le défaut**
   Commande : `npm run dev`, ouvrir `http://localhost:5177` à 1280×800,
   jouer jusqu'au duel. Constaté : clavier étiré sur toute la largeur (touches
   ~100 px), tiers d'écran vide entre la grille et la silhouette.
 
-- [ ] **Étape 2 : (pas de test unitaire — layout pur bureau)**
+- [x] **Étape 2 : (pas de test unitaire — layout pur bureau)**
   N/A — voir vérification visuelle en fin de tâche.
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   ```css
   /* styles.css */
@@ -1617,11 +1617,11 @@ rendu — le point se vérifie visuellement.
   }
   ```
 
-- [ ] **Étape 4 : vérifier**
+- [x] **Étape 4 : vérifier**
   Recharger `http://localhost:5177` à 1280×800 : le clavier ne dépasse plus
   ~720 px, la grille et la silhouette se centrent avec un espace équilibré.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Le clavier ne s'étire plus sur 1280px : borné, centré"`
 
 ### Tâche 6 : restructuration — la fin de partie donne une raison de revenir

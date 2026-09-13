@@ -736,3 +736,23 @@ label {
     gap: 0.25rem;
   }
 }
+
+/*
+ * Le bureau ne gaspille plus la place.
+ *
+ * À 1280 px de large, le clavier s'étirait sur toute la fenêtre : des touches
+ * de cent pixels, qu'aucune main ne parcourt d'un geste, pendant qu'un tiers
+ * d'écran restait vide entre la grille et la silhouette. On borne le clavier à
+ * la largeur d'un vrai clavier et on recentre le couple grille/silhouette.
+ */
+@media (min-width: 1024px) {
+  .duel-clavier {
+    max-width: 45rem;
+    margin-inline: auto;
+  }
+
+  .duel-grille {
+    justify-content: center;
+    gap: 2rem;
+  }
+}
