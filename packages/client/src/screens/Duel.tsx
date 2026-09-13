@@ -29,6 +29,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import type { RoomView } from '@motustom/engine';
 import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
 
+import { AmpoulesScore } from '../components/AmpoulesScore.js';
 import { BarreRiposte } from '../components/BarreRiposte.js';
 import { Grid } from '../components/Grid.js';
 import { Keyboard } from '../components/Keyboard.js';
@@ -183,12 +184,8 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
     <div className="plateau flex h-[100dvh] min-h-full flex-col overflow-hidden">
       <main className="marge-cotes marge-haute relative z-10 mx-auto flex min-h-0 w-[min(64rem,100%)] flex-1 flex-col gap-2 sm:gap-3">
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <div className="flex items-baseline gap-3">
-            <span className="font-(family-name:--font-display) text-2xl">
-              <span style={{ color: 'var(--color-place)' }}>{myScore}</span>
-              <span className="mx-1.5 text-(--color-craie-pale)">–</span>
-              <span style={{ color: 'var(--color-ailleurs)' }}>{otherScore}</span>
-            </span>
+          <div className="flex items-center gap-3">
+            <AmpoulesScore myScore={myScore} otherScore={otherScore} needed={game.needed} />
             <span className="text-[11px] text-(--color-craie-pale)">
               manche {game.round.index} · au meilleur des {game.options.rounds}
             </span>
