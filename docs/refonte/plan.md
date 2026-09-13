@@ -2050,7 +2050,7 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
 - Modifier : `packages/client/src/styles.css` (`.anneau`)
 - Test : `packages/client/src/components/Grid.test.tsx` (ajoute un `it`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/components/Grid.test.tsx — ajouter au describe existant
@@ -2072,12 +2072,12 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- components/Grid`
   Attendu : ÉCHEC — la marque « ailleurs » est aujourd'hui un `::before` CSS,
   pas un `<svg>`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `Grid.tsx`, pour une case dont la marque est `moved`, ajouter le
   cercle avant `<span className="case__lettre">` :
@@ -2108,11 +2108,11 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   }
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- components/Grid`
   Attendu : tous les tests de ce fichier passent.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Geste 3 : l'anneau ailleurs se trace au lieu d'apparaître"`
 
   **Vérification visuelle :** `node scripts/capture-geste.mjs rond` (ajouter

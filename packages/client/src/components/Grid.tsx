@@ -83,6 +83,26 @@ export function Grid({
               style={index === flipRow ? { animationDelay: `${String(at * 70)}ms` } : undefined}
               aria-label={caseLabel(row.word[at] ?? '', row.marks[at] ?? 'none')}
             >
+              {/* Geste 3 : l'anneau se trace au lieu d'apparaître. Un SVG et
+                  non le disque `::before` d'avant — un trait qui se dessine
+                  dit « cette lettre existe, mais pas ici », là où un aplat
+                  qui surgit ne dit rien du tout. */}
+              {(row.marks[at] ?? 'none') === 'moved' && (
+                <svg
+                  className={`anneau${index === flipRow ? ' anneau--trace' : ''}`}
+                  viewBox="0 0 32 32"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="16"
+                    cy="16"
+                    r="12"
+                    fill="none"
+                    stroke="var(--color-ailleurs)"
+                    strokeWidth="3"
+                  />
+                </svg>
+              )}
               <Volet
                 lettre={row.word[at] ?? ''}
                 tourne={index === flipRow}
