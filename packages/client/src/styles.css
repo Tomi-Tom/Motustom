@@ -756,6 +756,15 @@ label {
   width: 5.5rem;
 }
 
+/* Dès qu'il y a de la largeur à donner, on la donne : à 820 px la colonne
+   étroite du téléphone laissait le nom de l'adversaire tronqué au milieu d'un
+   écran à moitié vide. */
+@media (min-width: 640px) {
+  .duel-silhouette {
+    width: 11rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .duel-silhouette {
     width: 14rem;
@@ -772,7 +781,7 @@ label {
   gap: 2px;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 640px) {
   .ombre-carte {
     padding: 0.75rem;
   }
@@ -790,13 +799,19 @@ label {
  * d'écran restait vide entre la grille et la silhouette. On borne le clavier à
  * la largeur d'un vrai clavier et on recentre le couple grille/silhouette.
  */
-@media (min-width: 1024px) {
+@media (min-width: 640px) {
   .duel-clavier {
     max-width: 45rem;
     margin-inline: auto;
   }
 
+  /* Le couple grille + silhouette est borné et centré comme le clavier :
+     sans cela la grille se centrait dans sa propre colonne, c'est-à-dire à
+     gauche, pendant que la silhouette collait le bord droit de l'écran. */
   .duel-grille {
+    width: 100%;
+    max-width: 45rem;
+    margin-inline: auto;
     justify-content: center;
     gap: 2rem;
   }

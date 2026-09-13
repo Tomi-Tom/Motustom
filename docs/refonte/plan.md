@@ -2478,13 +2478,13 @@ tâche 4.
 
 ### Tâche 1 : `npm run typecheck && npm test`
 
-- [ ] **Étape 1-4 :**
+- [x] **Étape 1-4 :**
   Commande : `cd Motustom && npm run typecheck && npm test`
   Attendu : `0` erreur de type, tous les blocs de tests verts (engine, server,
   client — voir le compte de la partie 1, tâche 6, augmenté de tous les
   fichiers ajoutés en parties 2, 4 et 5).
 
-- [ ] **Étape 5 : commit** (uniquement si cette étape a demandé une correction)
+- [x] **Étape 5 : commit** (uniquement si cette étape a demandé une correction)
   `git commit -m "Corrige ce que typecheck/test signalait avant la vérification finale"`
 
 ### Tâche 2 : l'audit mobile, avec l'état semé jusqu'au duel
@@ -2494,20 +2494,20 @@ semer un état avant de mesurer, sinon le rapport parle d'un écran qu'on n'a
 pas demandé. » Motustom a le même risque : l'accueil est presque toujours
 vert, le duel ne l'est pas forcément.
 
-- [ ] **Étape 1 :** `cd Motustom && npm run dev` (client sur 5177, serveur sur 3006)
-- [ ] **Étape 2 :** depuis la racine de la collection (`cd ..`) :
+- [x] **Étape 1 :** `cd Motustom && npm run dev` (client sur 5177, serveur sur 3006)
+- [x] **Étape 2 :** depuis la racine de la collection (`cd ..`) :
   `node scripts/audit-mobile.mjs http://localhost:5177 --clic "Ouvrir la table" --clic "+ Robot" --clic "Commencer"`
   Attendu : les points 1, 2, 3, 6, 7, 8 passent au vert aux trois formats
   (390×844, 360×800, 820×1180) — en particulier le point 2 (44 px) sur les
   nouveaux contrôles (`⋯`, `<BoutonSon />`, `<LienArcade>`) et le point 3
   (rien ne se chevauche) sur la barre de riposte et le menu replié.
-- [ ] **Étape 3 :** si un point échoue, corriger et relancer avant de continuer.
+- [x] **Étape 3 :** si un point échoue, corriger et relancer avant de continuer.
 
 ### Tâche 3 : un automate joue un duel complet, capture les trois formats
 
 **Fichiers :** Créer `Motustom/scripts/verify-duel.mjs`
 
-- [ ] **Étape 1-3 :**
+- [x] **Étape 1-3 :**
 
   ```js
   #!/usr/bin/env node
@@ -2542,11 +2542,11 @@ vert, le duel ne l'est pas forcément.
   console.log('Captures écrites dans captures/verify-*.png');
   ```
 
-- [ ] **Étape 4 :** `node scripts/verify-duel.mjs http://localhost:5177`
+- [x] **Étape 4 :** `node scripts/verify-duel.mjs http://localhost:5177`
   Attendu : six captures, aucune erreur console dans le terminal Playwright,
   aucun débordement visible.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Ajoute l'automate de vérification du duel, aux trois formats"`
 
 ### Tâche 4 : resynchroniser la palette de la cartouche
