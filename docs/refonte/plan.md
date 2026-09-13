@@ -1874,7 +1874,7 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
 - Modifier : `packages/client/src/components/Grid.tsx:81` (utiliser `Volet`)
 - Modifier : `packages/client/src/audio/bruitages.ts` (`clac` existe déjà, réutilisé)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/components/Volet.test.tsx
@@ -1905,11 +1905,11 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- components/Volet`
   Attendu : ÉCHEC — `Cannot find module './Volet.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```tsx
   // packages/client/src/components/Volet.tsx
@@ -1972,11 +1972,11 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   avec `import { clac } from '../audio/bruitages.js';` et
   `import { Volet } from './Volet.js';` en tête de `Grid.tsx`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- components/Volet`
   Attendu : `Tests 2 passed (2)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Geste 1 : le volet défile avant de se poser, avec son clac"`
 
   **Vérification visuelle :**
