@@ -1717,7 +1717,7 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
 `bruitages.ts` : synthèse `AudioContext`, zéro asset, gardée par
 `useVolume()` du système commun.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/audio/bruitages.test.ts
@@ -1754,11 +1754,11 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- audio/bruitages`
   Attendu : ÉCHEC — `Cannot find module './bruitages.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```ts
   // packages/client/src/audio/moteur.ts
@@ -1822,7 +1822,7 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   }
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- audio/bruitages`
   Attendu : `Tests 1 passed (1)`
 
@@ -1863,7 +1863,7 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   console.log(`Capturé : captures/geste-${geste}.png`);
   ```
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Pose le moteur de bruitages AudioContext, sur le modèle de Tartopom"`
 
 ### Tâche 8 : geste 1 — le volet
