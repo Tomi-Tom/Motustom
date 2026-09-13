@@ -75,3 +75,14 @@ export function riposteOuverte(): void {
   jouer(523, 0.09, 0.09, 'square');
   jouer(784, 0.14, 0.08, 'square', 1046);
 }
+
+/**
+ * Le battement de l'adversaire : monte d'un demi-ton par rouge déjà placé.
+ *
+ * On entend l'autre se rapprocher sans lever les yeux de sa propre grille.
+ * C'est le seul son du jeu qui porte une information continue, et c'est
+ * volontairement le plus discret.
+ */
+export function battement(rougesTotal: number): void {
+  jouer(220 * Math.pow(2, rougesTotal / 12), 0.09, 0.07, 'triangle');
+}
