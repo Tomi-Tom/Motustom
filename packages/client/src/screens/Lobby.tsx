@@ -9,8 +9,8 @@
 import { useState, type JSX } from 'react';
 
 import type { RoomView } from '@motustom/engine';
+import { LienArcade } from '@tombp/arcade';
 
-import { BackToHub } from '../components/BackToHub.js';
 import { Options } from '../components/Options.js';
 import { addBot, leaveTable, removeBot, startGame, updateOptions } from '../lib/actions.js';
 import { invitationLink } from '../lib/router.js';
@@ -60,7 +60,7 @@ export function Lobby({ room, seat }: { room: RoomView; seat: number }): JSX.Ele
             <p className="text-[11px] text-(--color-craie-pale)">Touchez le code pour copier le lien</p>
           </div>
           <div className="flex gap-2">
-            <BackToHub />
+            <LienArcade id="TBP-007" />
             <button type="button" className="btn btn--sourd text-xs" onClick={() => void leaveTable()}>
               Quitter
             </button>

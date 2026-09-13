@@ -999,7 +999,7 @@ confirmée avant d'exécuter cette partie sur un poste de déploiement.
 - Supprimer : `packages/client/src/components/BackToHub.tsx`
 - Modifier : `packages/client/src/screens/Home.tsx:13,39`, `Lobby.tsx` (import + usage), `Duel.tsx:31,148`
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/screens/Home.test.tsx
@@ -1019,12 +1019,12 @@ confirmée avant d'exécuter cette partie sur un poste de déploiement.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- screens/Home`
   Attendu : ÉCHEC — le lien actuel pointe sur `https://arcade.tombp.fr` sans
   identifiant de cartouche.
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```json
   // packages/client/package.json
@@ -1037,11 +1037,11 @@ confirmée avant d'exécuter cette partie sur un poste de déploiement.
   `<BackToHub />` (`Home.tsx:39`, `Lobby.tsx`, `Duel.tsx:148`) par
   `<LienArcade id="TBP-007" />`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- screens/Home`
   Attendu : `Tests 1 passed (1)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Adopte le lien retour commun du hub : LienArcade id=TBP-007"`
 
 ### Tâche 2 : `<BoutonSon />` et `useVolume()`

@@ -27,8 +27,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, type JSX } from 'react';
 
 import type { RoomView } from '@motustom/engine';
+import { LienArcade } from '@tombp/arcade';
 
-import { BackToHub } from '../components/BackToHub.js';
 import { Grid } from '../components/Grid.js';
 import { Keyboard } from '../components/Keyboard.js';
 import { Shadow } from '../components/Shadow.js';
@@ -171,7 +171,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                 {formatClock(remaining)}
               </span>
             )}
-            <BackToHub />
+            <LienArcade id="TBP-007" />
             <button type="button" className="btn btn--sourd text-xs" onClick={() => void leaveTable()}>
               Abandonner
             </button>
