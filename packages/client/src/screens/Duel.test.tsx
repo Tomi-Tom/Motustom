@@ -61,4 +61,10 @@ describe('l’écran de duel annonce le verdict', () => {
     expect(verdict).toHaveTextContent('Fin de la partie');
     expect(verdict).toHaveTextContent('Vous gagnez');
   });
+
+  it('porte un bouton de son dans son en-tête', () => {
+    useStore.setState({ game: gameOver() });
+    render(<Duel room={room} seat={0} />);
+    expect(screen.getByRole('button', { name: /son/i })).toBeInTheDocument();
+  });
 });

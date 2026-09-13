@@ -1053,7 +1053,7 @@ Pose le contrôle de volume partagé (`localStorage:tombp.volume`) avant que la
 partie 5 n'ait quoi que ce soit à couper : le bouton existe, il ne fait rien
 de sonore encore.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/screens/Duel.test.tsx — ajouter un it() au describe existant
@@ -1064,11 +1064,11 @@ de sonore encore.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : ÉCHEC — aucun bouton nommé « son »
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans l'en-tête de `Duel.tsx` (à côté de `<LienArcade …/>`, ligne ~148) et
   dans celui de `Home.tsx` :
@@ -1082,11 +1082,11 @@ de sonore encore.
   `useVolume()` n'a rien à lire tant que la partie 5 n'a pas posé
   `packages/client/src/audio/`. Rien d'autre à câbler ici.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : tous les tests de ce fichier passent.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Pose le bouton de son commun, avant d'avoir un son à couper"`
 
 ### Tâche 3 : `<EcranFin>` remplace le voile de fin de partie

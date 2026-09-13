@@ -9,7 +9,7 @@
 import { useState, type JSX } from 'react';
 
 import { DEFAULT_OPTIONS, type RoomOptions } from '@motustom/engine';
-import { LienArcade } from '@tombp/arcade';
+import { BoutonSon, LienArcade } from '@tombp/arcade';
 
 import { Options } from '../components/Options.js';
 import { Signature } from '../components/Signature.js';
@@ -40,6 +40,7 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
             <span className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
               duel de mots
             </span>
+            <BoutonSon />
           </div>
           <h1 className="affiche__titre font-(family-name:--font-display) text-5xl leading-none sm:text-6xl">
             Motustom
