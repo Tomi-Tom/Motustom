@@ -40,6 +40,17 @@
 
 :root {
   color-scheme: dark;
+
+  /* Le cadre commun (`@tombp/arcade`) n'écrit aucune couleur en dur : il lit
+     ces quatre variables, et c'est ce qui fait que son lien retour, son bouton
+     de son et son écran de fin portent le bleu du plateau plutôt que la couleur
+     du hub. L'accent est le jaune d'ampoule, la couleur qui dit « il y a
+     quelque chose ici ». */
+  --arcade-encre: var(--color-craie);
+  --arcade-fond: rgb(11 26 74 / 0.7);
+  --arcade-trait: var(--color-arete);
+  --arcade-accent: var(--color-ailleurs);
+  --arcade-fond-sur-accent: var(--color-nuit);
 }
 
 html,

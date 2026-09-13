@@ -9,8 +9,8 @@
 import { useState, type JSX } from 'react';
 
 import { DEFAULT_OPTIONS, type RoomOptions } from '@motustom/engine';
+import { LienArcade } from '@tombp/arcade';
 
-import { BackToHub } from '../components/BackToHub.js';
 import { Options } from '../components/Options.js';
 import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
@@ -36,7 +36,7 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
       <main className="marge-cotes marge-haute relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-6 p-4 pb-16 sm:p-6">
         <header className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <BackToHub />
+            <LienArcade id="TBP-007" />
             <span className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
               duel de mots
             </span>
