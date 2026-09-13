@@ -821,3 +821,23 @@ label {
   transform: translateY(-8px);
   transition: transform 160ms ease;
 }
+
+/*
+ * Geste 6 : le verso du plateau.
+ *
+ * La fin d'une manche est le seul moment où le jeu apprend quelque chose au
+ * joueur : le mot, en regard de ce qu'il a essayé. Le voile plein écran
+ * cachait très exactement la leçon. L'annonce se pose au pied de la grille,
+ * qui reste lisible derrière elle.
+ */
+.duel-verso {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: rgb(10 18 48 / 0.92);
+  box-shadow: inset 0 0 0 1px var(--color-arete);
+  text-align: center;
+}

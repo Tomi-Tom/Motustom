@@ -44,6 +44,12 @@ if (geste === 'volet' || geste === 'ampoule' || geste === 'rond') {
   await page.waitForTimeout(geste === 'volet' ? 150 : geste === 'rond' ? 100 : 200);
 }
 
+if (geste === 'retournement') {
+  // Jouer jusqu'à la fin d'une manche demande un adversaire : le robot s'en
+  // charge, il suffit d'attendre que la manche bascule.
+  await page.waitForSelector('.duel-verso', { timeout: 120_000 });
+}
+
 await page.screenshot({ path: vers(`geste-${geste}.png`) });
 await navigateur.close();
 console.log(`Capturé : docs/refonte/captures/geste-${geste}.png`);
