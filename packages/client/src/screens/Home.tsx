@@ -98,16 +98,25 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
               />
             </label>
           ) : (
-            <Options
-              options={options}
-              editable
-              onChange={(patch) => setOptions((current) => ({ ...current, ...patch }))}
-            />
+            /* Les réglages sont le premier choix du joueur, mais ils ne sont
+               pas la décision : à l'étroit ils repoussaient le bouton d'action
+               trois cents pixels sous le pli. Repliés au téléphone, toujours
+               dépliés sur un écran large (voir `.reglages` dans la feuille). */
+            <details className="reglages">
+              <summary className="reglages__resume pastille">Régler la table</summary>
+              <div className="reglages__corps">
+                <Options
+                  options={options}
+                  editable
+                  onChange={(patch) => setOptions((current) => ({ ...current, ...patch }))}
+                />
+              </div>
+            </details>
           )}
 
           <button
             type="button"
-            className="btn w-full py-3 text-base"
+            className="btn accueil__action w-full py-3 text-base"
             onClick={() => void go()}
             disabled={busy || (mode === 'join' && code.length !== 4)}
           >

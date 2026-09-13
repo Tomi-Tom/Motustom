@@ -1445,11 +1445,11 @@ sur bureau, page de 1464 px pour 844 px au téléphone.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- screens/Home`
   Attendu : ÉCHEC — ni `<details>`, ni la classe `accueil__action` n'existent
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `Home.tsx`, envelopper le bloc `<Options …/>` (mode `create`, ligne
   ~100) :
@@ -1488,11 +1488,11 @@ sur bureau, page de 1464 px pour 844 px au téléphone.
   }
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- screens/Home`
   Attendu : tous les tests de ce fichier passent.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "L'accueil tient dans un écran : réglages repliés, bouton d'action toujours visible"`
 
   **Vérification visuelle (les trois formats) :**
