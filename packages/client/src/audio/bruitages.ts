@@ -63,3 +63,15 @@ function jouer(
 export function clac(): void {
   jouer(1200, 0.04, 0.08, 'square');
 }
+
+/**
+ * L'ouverture de la riposte : deux notes qui montent, brèves et franches.
+ *
+ * Elle ne sonne que pour celui qu'elle concerne (voir `Duel.tsx`) : un son
+ * qui prévient les deux joueurs préviendrait surtout celui qui vient de
+ * gagner la manche.
+ */
+export function riposteOuverte(): void {
+  jouer(523, 0.09, 0.09, 'square');
+  jouer(784, 0.14, 0.08, 'square', 1046);
+}

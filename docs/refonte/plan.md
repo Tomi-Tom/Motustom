@@ -2130,7 +2130,7 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
 Complète la tâche 2 de la partie 1 : le texte correct existe déjà, ce geste
 lui donne le traitement dramatique que la direction demande.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/components/BarreRiposte.test.tsx
@@ -2156,11 +2156,11 @@ lui donne le traitement dramatique que la direction demande.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- BarreRiposte`
   Attendu : ÉCHEC — `Cannot find module './BarreRiposte.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```tsx
   // packages/client/src/components/BarreRiposte.tsx
@@ -2207,11 +2207,11 @@ lui donne le traitement dramatique que la direction demande.
   Tartopom) et l'appeler dans le `useEffect` posé partie 1 tâche 2, en plus de
   `pushNotice`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- BarreRiposte`
   Attendu : `Tests 2 passed (2)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Geste 4 : la barre de riposte, en mouvement et en son"`
 
   **Vérification visuelle :** `node scripts/capture-geste.mjs riposte` —

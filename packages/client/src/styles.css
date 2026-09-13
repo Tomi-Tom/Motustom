@@ -801,3 +801,23 @@ label {
     gap: 2rem;
   }
 }
+
+/* Geste 4 : la barre de riposte tombe sur la grille (voir `BarreRiposte.tsx`). */
+.riposte-barre {
+  margin: 0;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: var(--color-place);
+  color: var(--color-craie);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+
+/* Le clavier se rétracte d'un cheveu pour laisser passer la barre : la grille
+   ne doit pas perdre une rangée au moment où elle compte le plus. */
+.duel-clavier--retracte {
+  transform: translateY(-8px);
+  transition: transform 160ms ease;
+}
