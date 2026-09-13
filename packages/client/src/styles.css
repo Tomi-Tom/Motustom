@@ -256,22 +256,34 @@ label {
 }
 
 /**
- * La lettre présente ailleurs : un disque jaune derrière la lettre.
+ * La lettre présente ailleurs : un anneau jaune autour de la lettre.
  *
- * Le disque est un pseudo-élément et non un fond, parce qu'il doit rester rond
- * quelle que soit la taille de la case, y compris quand la grille se resserre
- * sur un téléphone.
+ * Geste 3 : l'anneau est un SVG (`Grid.tsx`) et non plus un disque plein en
+ * pseudo-élément, parce qu'un trait peut se **tracer**. Un aplat qui surgit ne
+ * raconte rien ; un cercle qui se referme dit « elle est là, mais pas ici ».
+ * Il reste rond à toutes les tailles de case, ce que le disque garantissait
+ * déjà et qu'on ne veut pas perdre.
  */
-.case--ailleurs::before {
-  content: '';
-  position: absolute;
-  inset: 12%;
-  border-radius: 9999px;
-  background: var(--color-ailleurs);
+.case--ailleurs {
+  color: var(--color-craie);
 }
 
-.case--ailleurs {
-  color: var(--color-nuit);
+.anneau {
+  position: absolute;
+  inset: 12%;
+  z-index: 0;
+}
+
+.anneau--trace circle {
+  stroke-dasharray: 75.4; /* 2 × π × 12 */
+  stroke-dashoffset: 75.4;
+  animation: tracer 220ms ease-out forwards;
+}
+
+@keyframes tracer {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 .case__lettre {

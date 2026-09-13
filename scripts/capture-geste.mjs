@@ -36,12 +36,12 @@ await page.screenshot({ path: vers(`geste-${geste}-avant.png`) });
 
 // Chaque tâche de geste ajoute ici son propre déclencheur (taper un mot,
 // attendre une riposte…) avant la capture finale.
-if (geste === 'volet' || geste === 'ampoule') {
+if (geste === 'volet' || geste === 'ampoule' || geste === 'rond') {
   for (const lettre of 'PROMIS') await page.keyboard.press(lettre);
   await page.keyboard.press('Enter');
   // Au milieu du défilement : le volet dure quatre pas de 70 ms, décalés de
   // 70 ms par colonne. Le halo de l'ampoule culmine un peu plus tard.
-  await page.waitForTimeout(geste === 'volet' ? 150 : 200);
+  await page.waitForTimeout(geste === 'volet' ? 150 : geste === 'rond' ? 100 : 200);
 }
 
 await page.screenshot({ path: vers(`geste-${geste}.png`) });

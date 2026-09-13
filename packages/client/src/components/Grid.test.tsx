@@ -27,4 +27,21 @@ describe('la grille traduit les marques en cases lisibles', () => {
     expect(absente).not.toHaveClass('case--place');
     expect(absente).not.toHaveClass('case--ailleurs');
   });
+
+  it('trace le rond « ailleurs » avec un anneau SVG plutôt qu’un disque plein', () => {
+    render(
+      <Grid
+        length={3}
+        tries={6}
+        rows={[{ word: 'MOT', marks: ['moved', 'none', 'none'] }]}
+        draft=""
+        carry={[]}
+        active={false}
+        flipRow={0}
+        shake={0}
+      />,
+    );
+    const anneau = screen.getByLabelText('M, présente ailleurs').querySelector('svg.anneau');
+    expect(anneau).toBeInTheDocument();
+  });
 });
