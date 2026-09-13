@@ -21,4 +21,11 @@ describe('l’accueil renvoie vers l’arcade avec le bon identifiant', () => {
     const lien = screen.getByRole('link', { name: /arcade/i });
     expect(lien).toHaveAttribute('href', expect.stringContaining('TBP-007'));
   });
+
+  it('replie les réglages derrière un résumé, et colle le bouton d’action en bas', () => {
+    render(<Home initialCode="" />);
+    const resume = screen.getByText('Régler la table');
+    expect(resume.closest('details')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ouvrir la table/i })).toHaveClass('accueil__action');
+  });
 });

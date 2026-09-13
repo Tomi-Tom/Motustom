@@ -635,3 +635,41 @@ label {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * L'accueil tient dans un écran.
+ *
+ * Sur bureau, les réglages restent toujours visibles : replier n'a de sens
+ * qu'à l'étroit. `display: contents` rend le `<details>` transparent à la
+ * mise en page sans toucher à son état `open`.
+ */
+@media (min-width: 640px) {
+  .reglages {
+    display: contents;
+  }
+
+  .reglages__resume {
+    display: none;
+  }
+}
+
+.reglages__resume {
+  cursor: pointer;
+  list-style: none;
+  text-align: center;
+}
+
+.reglages__resume::-webkit-details-marker {
+  display: none;
+}
+
+.reglages__corps {
+  margin-top: 0.75rem;
+}
+
+/* Le bouton d'action ne descend jamais sous le pli : il colle au bas de
+   l'écran visible, réglages dépliés ou non. */
+.accueil__action {
+  position: sticky;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
