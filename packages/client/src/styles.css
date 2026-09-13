@@ -322,6 +322,39 @@ label {
   animation: retourne 420ms ease-in-out both;
 }
 
+/*
+ * Geste 2 : l'ampoule.
+ *
+ * Une case bien placée ne bascule pas du bleu au rouge : elle *s'allume*. Le
+ * blanc de projecteur passe au milieu du retournement, puis retombe sur le
+ * rouge d'enseigne. C'est ce blanc-là qui fait le plateau de 20 h 05 — sans
+ * lui, la marque la plus importante du jeu arrive sans que rien ne l'annonce.
+ */
+@keyframes allume {
+  0% {
+    background: var(--color-case);
+    box-shadow: inset 0 0 0 2px var(--color-arete);
+  }
+  35% {
+    background: var(--color-craie);
+    box-shadow:
+      inset 0 0 0 2px var(--color-craie),
+      0 0 22px 6px rgb(242 239 230 / 0.85);
+  }
+  100% {
+    background: var(--color-place);
+    box-shadow:
+      inset 0 0 0 2px #ff6a5e,
+      0 0 14px 3px rgb(224 51 43 / 0.5);
+  }
+}
+
+.case--place.case--retourne {
+  animation:
+    retourne 420ms ease-in-out both,
+    allume 420ms ease-in-out both;
+}
+
 /** La secousse d'un mot refusé : court, sec, et sans changer de couleur. */
 @keyframes secousse {
   0%,

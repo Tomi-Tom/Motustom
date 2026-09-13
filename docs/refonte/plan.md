@@ -1999,7 +1999,7 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
 - Modifier : `packages/client/src/styles.css` (`.case--place`, animation)
 - Test : `packages/client/src/styles.test.ts` (ajoute un `it`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/styles.test.ts — ajouter au describe existant
@@ -2009,11 +2009,11 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- styles`
   Attendu : ÉCHEC — pas de `@keyframes allume`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```css
   /* styles.css */
@@ -2032,11 +2032,11 @@ Sur le modèle de `Tartopom/packages/client/src/audio/moteur.ts` +
   redondante avec `.case--place` pour que l'ordre de cascade laisse
   `allume` gagner.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- styles`
   Attendu : le nouvel `it` passe.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Geste 2 : la case bien placée s'allume, elle ne bascule plus sèchement"`
 
   **Vérification visuelle :** `node scripts/capture-geste.mjs ampoule` (même
