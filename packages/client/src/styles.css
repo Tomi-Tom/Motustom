@@ -358,6 +358,7 @@ label {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 3px;
+  min-width: 4px;
   background: var(--color-case);
   box-shadow: inset 0 0 0 1px var(--color-arete);
 }
@@ -672,4 +673,66 @@ label {
 .accueil__action {
   position: sticky;
   bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* --- L'en-tête et la silhouette du duel ---------------------------------- */
+
+/* Le menu de la partie (voir `MenuPartie` dans `Duel.tsx`). */
+.duel-menu {
+  position: relative;
+}
+
+.duel-menu__bouton {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  line-height: 1;
+}
+
+.duel-menu__corps {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 5;
+  min-width: 10rem;
+  padding: 0.5rem;
+}
+
+/*
+ * La silhouette, en colonne contre le bord droit.
+ *
+ * Elle était couchée au téléphone, en cases de six pixels fixes : on voyait
+ * qu'il se passait quelque chose, jamais quoi. En colonne, la case prend ce
+ * que la largeur lui donne — une douzaine de pixels à six lettres — et la
+ * grille du joueur garde le reste.
+ */
+.duel-silhouette {
+  width: 5.5rem;
+}
+
+@media (min-width: 1024px) {
+  .duel-silhouette {
+    width: 14rem;
+  }
+}
+
+/* La carte de la silhouette respire moins que les autres : chaque pixel de
+   padding est un pixel de moins par case. */
+.ombre-carte {
+  padding: 0.45rem;
+}
+
+.ombre-grille {
+  gap: 2px;
+}
+
+@media (min-width: 1024px) {
+  .ombre-carte {
+    padding: 0.75rem;
+  }
+
+  .ombre-grille {
+    gap: 0.25rem;
+  }
 }

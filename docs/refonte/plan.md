@@ -1514,7 +1514,7 @@ téléphone (22 % de l'écran) et « Abandonner » y est l'élément le plus
 proéminent ; la silhouette couchée fait des cases de 6 px fixes, illisibles —
 or c'est la seule chose qui distingue ce jeu d'un Motus solitaire.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/screens/Duel.test.tsx — ajouter au describe existant
@@ -1526,12 +1526,12 @@ or c'est la seule chose qui distingue ce jeu d'un Motus solitaire.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : ÉCHEC — « Abandonner » est aujourd'hui un bouton visible en toutes
   lettres dans l'en-tête (`Duel.tsx:149-151`)
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Remplacer, dans l'en-tête (`Duel.tsx:136-152`), le bouton « Abandonner »
   visible par un menu replié :
@@ -1579,11 +1579,11 @@ or c'est la seule chose qui distingue ce jeu d'un Motus solitaire.
   .ombre { width: 100%; aspect-ratio: 1; min-width: 14px; }
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : tous les tests de ce fichier passent.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "En-tête du duel sur une ligne, silhouette en colonne lisible au téléphone"`
 
   **Vérification visuelle :**
