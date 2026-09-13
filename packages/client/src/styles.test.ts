@@ -25,4 +25,18 @@ describe('l’identité « le plateau, à 20 h 05 »', () => {
     expect(css).toMatch(/--color-craie:\s*#F2EFE6/i);
     expect(css).toMatch(/--color-acier:\s*#8A93A8/i);
   });
+
+  it('charge Oswald en sous-ensemble latin pour le tableau, et rien d’autre en dehors du latin', () => {
+    expect(css).toMatch(/@import ['"]@fontsource\/oswald\/latin-600\.css['"];/);
+    expect(css).toMatch(/@import ['"]@fontsource\/archivo-black\/latin-400\.css['"];/);
+    // Le paquet variable d'Archivo n'expose pas de fichier par sous-ensemble :
+    // sa face latine est déclarée à la main, juste en dessous des imports.
+    expect(css).toMatch(/archivo-latin-wght-normal\.woff2/);
+    expect(css).not.toMatch(/@import ['"]@fontsource-variable\/archivo['"];/);
+    // Ni le vietnamien (13 Ko, P3 du rapport) ni le latin étendu ne servent
+    // aux cinq langues du jeu.
+    expect(css).not.toMatch(/vietnamese|latin-ext/);
+    expect(css).toMatch(/--font-tableau:\s*'Oswald/);
+    expect(css).toMatch(/\.case\s*\{[^}]*font-family:\s*var\(--font-tableau\)/s);
+  });
 });
