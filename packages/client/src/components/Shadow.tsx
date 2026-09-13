@@ -9,7 +9,7 @@
  * cases de huit pixels, donc personne ne cherche à y trouver un mot.
  */
 
-import { type JSX } from 'react';
+import { useEffect, useRef, type JSX } from 'react';
 
 import type { Mark } from '@motustom/engine';
 
@@ -26,6 +26,15 @@ export interface ShadowProps {
   name: string;
   /** Ce que l'adversaire vient de faire, dit en clair sous sa grille. */
   status: string;
+  /**
+   * Geste 5 : le battement.
+   *
+   * Appelé à chaque ligne que l'adversaire vient de poser, avec le nombre
+   * total de cases rouges de sa silhouette. C'est ce chiffre qui fait monter
+   * le son d'un demi-ton : on entend l'autre se rapprocher sans quitter sa
+   * propre grille des yeux, ce qui est très exactement le sujet de ce jeu.
+   */
+  onBattement?: (rougesTotal: number) => void;
 }
 
 /** Le damier muet : les marques de l'adversaire, jamais ses lettres (R44). */
@@ -62,7 +71,16 @@ function ShadowTiles({
   );
 }
 
-export function Shadow({ length, tries, rows, name, status }: ShadowProps): JSX.Element {
+export function Shadow({ length, tries, rows, name, status, onBattement }: ShadowProps): JSX.Element {
+  const lignesPrecedentes = useRef(rows.length);
+
+  useEffect(() => {
+    if (rows.length > lignesPrecedentes.current) {
+      onBattement?.(rows.flat().filter((marque) => marque === 'right').length);
+    }
+    lignesPrecedentes.current = rows.length;
+  }, [rows, onBattement]);
+
   return (
     <section className="carte ombre-carte flex flex-col gap-2 self-start" aria-label={`Grille de ${name}`}>
       <header className="flex items-baseline justify-between gap-2">

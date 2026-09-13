@@ -2225,7 +2225,7 @@ lui donne le traitement dramatique que la direction demande.
 - Test : `packages/client/src/components/Shadow.test.tsx`
 - Modifier : `packages/client/src/audio/bruitages.ts` (`battement`)
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/components/Shadow.test.tsx
@@ -2249,11 +2249,11 @@ lui donne le traitement dramatique que la direction demande.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- components/Shadow`
   Attendu : ÉCHEC — `onBattement` n'existe pas encore sur `ShadowProps`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```tsx
   // Shadow.tsx — ajoute à ShadowProps
@@ -2286,11 +2286,11 @@ lui donne le traitement dramatique que la direction demande.
   Dans `Duel.tsx`, passer `onBattement={battement}` aux deux rendus de
   `<Shadow …/>` (fusionnés en un seul depuis la tâche 4 de cette partie).
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- components/Shadow`
   Attendu : `Tests 1 passed (1)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Geste 5 : le battement de l'adversaire monte d'un demi-ton par rouge"`
 
   **Vérification visuelle** n'a pas de sens ici (c'est un son) : vérifier au

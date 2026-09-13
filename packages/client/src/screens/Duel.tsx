@@ -40,7 +40,7 @@ import { myStatus } from '../lib/duelStatus.js';
 import { onGameEvent } from '../lib/events.js';
 import { presenceLabel } from '../lib/presence.js';
 import { recapLines, type RoundRecap } from '../lib/recap.js';
-import { riposteOuverte } from '../audio/bruitages.js';
+import { battement, riposteOuverte } from '../audio/bruitages.js';
 import { nameAtSeat, useStore } from '../lib/store.js';
 
 export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Element {
@@ -261,6 +261,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
               rows={game.shadow}
               name={nameAtSeat(room, other)}
               status={presence ?? shadowStatus}
+              onBattement={battement}
             />
           </div>
         </div>
