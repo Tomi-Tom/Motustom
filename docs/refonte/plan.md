@@ -2391,7 +2391,7 @@ Deux gestes courts, regroupés parce que le second (le noir) n'a de sens qu'une
 fois le premier (le score) posé sur le même en-tête déjà retravaillé à la
 tâche 4.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/components/AmpoulesScore.test.tsx
@@ -2411,11 +2411,11 @@ tâche 4.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- AmpoulesScore`
   Attendu : ÉCHEC — `Cannot find module './AmpoulesScore.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```tsx
   // packages/client/src/components/AmpoulesScore.tsx
@@ -2460,11 +2460,11 @@ tâche 4.
   `4500` dans `packages/server/src`) ; si oui, ajuster ce test à `2000` dans
   la même tâche, avant de committer.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- AmpoulesScore && npm run test -w @motustom/server`
   Attendu : `Tests 1 passed (1)` puis `Tests 7 passed (7)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Geste 7 : le score en ampoules de loge ; geste 8 : le noir de studio ramené à 2s"`
 
   **Vérification visuelle :** `node scripts/capture-geste.mjs loge` (accueil

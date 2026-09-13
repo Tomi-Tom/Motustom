@@ -49,7 +49,15 @@ import {
 } from '@motustom/engine';
 
 /** Pause entre deux manches, le temps de lire le mot révélé. */
-const BETWEEN_ROUNDS_MS = 4500;
+/*
+ * Le noir de studio — geste 8.
+ *
+ * Quatre secondes et demie entre deux manches, c'était le temps qu'il faut
+ * pour aller voir ailleurs. Deux secondes suffisent à lire le mot au pied de
+ * la grille (geste 6) et à laisser le noir tomber avant que les volets ne
+ * repartent.
+ */
+const BETWEEN_ROUNDS_MS = 2000;
 
 /** Codes de table : quatre lettres, sans I ni O qui se confondent avec 1 et 0. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
