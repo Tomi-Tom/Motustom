@@ -82,6 +82,20 @@ describe('l’écran de duel annonce le verdict', () => {
     expect(screen.getByRole('status')).toHaveTextContent('VOUS GAGNEZ');
   });
 
+  it('révèle le mot sans couvrir la grille pendant la transition de manche', () => {
+    useStore.setState({ game: manche() });
+    render(<Duel room={room} seat={0} />);
+
+    expect(screen.getByRole('group', { name: 'Votre grille' })).toBeVisible();
+    const annonce = screen.getByRole('status');
+    expect(annonce).toHaveTextContent('PROMIS');
+    // jsdom ne sait pas juger un recouvrement ; il sait dire que le voile
+    // plein écran qui cachait la grille n'existe plus, et que l'annonce est
+    // posée dans la colonne de la grille.
+    expect(annonce).toHaveClass('duel-verso');
+    expect(document.querySelector('.fixed.inset-0')).toBeNull();
+  });
+
   it('tient son en-tête sur une seule ligne, et replie « Abandonner » derrière un menu', () => {
     useStore.setState({ game: gameOver() });
     render(<Duel room={room} seat={0} />);

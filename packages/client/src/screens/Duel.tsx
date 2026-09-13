@@ -219,7 +219,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             en haut — étirée sur la hauteur de la grille, elle devenait une
             grande carte vide qui attirait l'œil pour ne rien montrer. */}
         <div className="duel-grille flex min-h-0 flex-1 gap-3">
-          <div className="flex min-h-0 flex-1 flex-col gap-2">
+          <div className="relative flex min-h-0 flex-1 flex-col gap-2">
             <BarreRiposte active={my.riposte} />
             <div className="grille-zone flex-1">
               <Grid
@@ -247,6 +247,42 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                       ? 'Manche terminée.'
                       : 'Plus d’essai pour cette manche.'}
             </p>
+
+            {/* Geste 6 : le retournement du plateau.
+                La fin d'une manche est le seul moment d'apprentissage du jeu —
+                celui où l'on découvre le mot en regardant ce qu'on a essayé.
+                Un voile plein écran cachait très exactement la leçon. L'annonce
+                se pose maintenant au pied de la grille, qui reste lisible. */}
+            <AnimatePresence>
+              {roundOver && !game.over && (
+                <motion.div
+                  role="status"
+                  aria-live="assertive"
+                  className="duel-verso"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <p className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
+                    Manche {game.round.index}
+                  </p>
+                  <p className="font-(family-name:--font-display) text-2xl">
+                    Le mot était {game.round.word ?? '—'}
+                  </p>
+                  <p className="text-sm text-(--color-craie-pale)">
+                    {game.round.winner === null
+                      ? 'Manche nulle'
+                      : game.round.winner === seat
+                        ? 'Manche pour vous'
+                        : `Manche pour ${nameAtSeat(room, game.round.winner)}`}
+                    {' · '}
+                    <span className="tnum">
+                      {myScore} – {otherScore}
+                    </span>
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Un seul dessin, une seule colonne, à droite de ma grille et à
@@ -290,69 +326,38 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
       </main>
 
       <AnimatePresence>
-        {roundOver && (
+        {roundOver && game.over && (
           <motion.div
             className="fixed inset-0 z-20 grid place-items-center overflow-y-auto"
-            style={{ background: game.over ? 'var(--color-nuit)' : 'rgb(7 18 50 / 0.86)' }}
+            style={{ background: 'var(--color-nuit)' }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            {game.over ? (
-              /* La fin de la **partie** est l'écran type de la collection : le
-                 même verdict, le même chiffre, et surtout les trois mêmes
-                 actions dans le même ordre (REJOUER · ARCADE · PARTAGER) d'un
-                 jeu à l'autre. La `couleur` est donnée explicitement : le
-                 paquet la devine sur le mot « gagne », qui apparaît aussi bien
-                 quand c'est l'adversaire qui gagne. */
-              <EcranFin
-                id="TBP-007"
-                verdict={
-                  game.champion === null
-                    ? 'ÉGALITÉ'
-                    : game.champion === seat
-                      ? 'VOUS GAGNEZ'
-                      : `${nameAtSeat(room, game.champion).toUpperCase()} GAGNE`
-                }
-                couleur={game.champion === null ? 'neutre' : game.champion === seat ? 'gagne' : 'perdu'}
-                chiffre={`${String(myScore)} – ${String(otherScore)}`}
-                lignes={
-                  historique.length > 0
-                    ? recapLines(historique, seat)
-                    : [`Le mot de la dernière manche était ${game.round.word ?? '—'}.`]
-                }
-                surRejouer={() => void rematch()}
-              />
-            ) : (
-              <motion.div
-                className="carte m-4 flex w-[min(28rem,100%)] flex-col items-center gap-3 p-6 text-center"
-                role="status"
-                aria-live="assertive"
-                initial={{ scale: 0.94, y: 8 }}
-                animate={{ scale: 1, y: 0 }}
-              >
-                <p className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
-                  Manche {game.round.index}
-                </p>
-                <p className="font-(family-name:--font-display) text-3xl">
-                  {game.round.winner === null
-                    ? 'Manche nulle'
-                    : game.round.winner === seat
-                      ? 'Manche pour vous'
-                      : `Manche pour ${nameAtSeat(room, game.round.winner)}`}
-                </p>
-                <p className="text-sm text-(--color-craie-pale)">
-                  Le mot était{' '}
-                  <strong className="font-(family-name:--font-display) text-lg text-(--color-craie)">
-                    {game.round.word ?? '—'}
-                  </strong>
-                </p>
-                <p className="tnum text-sm">
-                  {myScore} – {otherScore}
-                </p>
-                <p className="text-xs text-(--color-craie-pale)">La manche suivante arrive…</p>
-              </motion.div>
-            )}
+            {/* La fin de la **partie** est l'écran type de la collection : le
+                même verdict, le même chiffre, et surtout les trois mêmes
+                actions dans le même ordre (REJOUER · ARCADE · PARTAGER) d'un
+                jeu à l'autre. La `couleur` est donnée explicitement : le
+                paquet la devine sur le mot « gagne », qui apparaît aussi bien
+                quand c'est l'adversaire qui gagne. */}
+            <EcranFin
+              id="TBP-007"
+              verdict={
+                game.champion === null
+                  ? 'ÉGALITÉ'
+                  : game.champion === seat
+                    ? 'VOUS GAGNEZ'
+                    : `${nameAtSeat(room, game.champion).toUpperCase()} GAGNE`
+              }
+              couleur={game.champion === null ? 'neutre' : game.champion === seat ? 'gagne' : 'perdu'}
+              chiffre={`${String(myScore)} – ${String(otherScore)}`}
+              lignes={
+                historique.length > 0
+                  ? recapLines(historique, seat)
+                  : [`Le mot de la dernière manche était ${game.round.word ?? '—'}.`]
+              }
+              surRejouer={() => void rematch()}
+            />
           </motion.div>
         )}
       </AnimatePresence>

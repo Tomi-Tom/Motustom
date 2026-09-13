@@ -2307,7 +2307,7 @@ Remplace le voile qui couvre la grille au moment précis où l'on révèle le mo
 (P1, section B) : « le seul moment d'apprentissage du jeu est celui où l'on
 cache la leçon ».
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/screens/Duel.test.tsx — ajouter au describe existant
@@ -2325,12 +2325,12 @@ cache la leçon ».
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : ÉCHEC — le voile actuel (`fixed inset-0`, fond à 86 % d'opacité)
   recouvre la grille au sens de `toBeVisible()`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Remplacer le voile de transition de manche (branche `!game.over` du bloc
   posé partie 3, tâche 3) par une carte qui **ne couvre pas** la zone de
@@ -2368,12 +2368,12 @@ cache la leçon ».
   annoncé — sans casser le test de la tâche 2 de la partie 2, qui continue de
   cibler `role="status"` sur `<EcranFin>` pour la fin de **partie**.)
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : tous les tests de ce fichier passent, y compris celui de la
   partie 2 tâche 2 (non régressé).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Geste 6 : la transition de manche ne cache plus la grille qu'elle vient d'expliquer"`
 
   **Vérification visuelle :** `node scripts/capture-geste.mjs retournement`
