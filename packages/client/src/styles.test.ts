@@ -39,4 +39,9 @@ describe('l’identité « le plateau, à 20 h 05 »', () => {
     expect(css).toMatch(/--font-tableau:\s*'Oswald/);
     expect(css).toMatch(/\.case\s*\{[^}]*font-family:\s*var\(--font-tableau\)/s);
   });
+
+  it('la case « bien placée » s’allume au lieu de basculer sèchement', () => {
+    expect(css).toMatch(/@keyframes allume/);
+    expect(css).toMatch(/\.case--place\.case--retourne\s*\{[^}]*animation:[^}]*allume/s);
+  });
 });
