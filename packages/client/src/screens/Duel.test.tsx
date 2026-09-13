@@ -47,24 +47,38 @@ function gameOver(): GameView {
   };
 }
 
+/** La même partie, mais entre deux manches : le voile reste celui du jeu. */
+function manche(): GameView {
+  return { ...gameOver(), over: false, champion: null };
+}
+
 describe('l’écran de duel annonce le verdict', () => {
   afterEach(() => {
     cleanup();
     useStore.setState({ game: null, draft: '', notices: [] });
   });
 
-  it('porte le verdict dans une région annoncée aux lecteurs d’écran', () => {
-    useStore.setState({ game: gameOver() });
+  it('porte le verdict de manche dans une région annoncée aux lecteurs d’écran', () => {
+    useStore.setState({ game: manche() });
     render(<Duel room={room} seat={0} />);
 
     const verdict = screen.getByRole('status');
-    expect(verdict).toHaveTextContent('Fin de la partie');
-    expect(verdict).toHaveTextContent('Vous gagnez');
+    expect(verdict).toHaveTextContent('Manche 2');
+    expect(verdict).toHaveTextContent('Manche pour vous');
   });
 
   it('porte un bouton de son dans son en-tête', () => {
     useStore.setState({ game: gameOver() });
     render(<Duel room={room} seat={0} />);
     expect(screen.getByRole('button', { name: /son/i })).toBeInTheDocument();
+  });
+
+  it('utilise l’écran de fin commun quand la partie est terminée', () => {
+    useStore.setState({ game: gameOver() });
+    render(<Duel room={room} seat={0} />);
+    expect(screen.getByRole('button', { name: /rejouer/i })).toBeInTheDocument();
+    // L'écran type porte lui-même la région annoncée : le verdict de fin de
+    // partie reste dit à voix haute, ailleurs qu'avant.
+    expect(screen.getByRole('status')).toHaveTextContent('VOUS GAGNEZ');
   });
 });

@@ -27,7 +27,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, type JSX } from 'react';
 
 import type { RoomView } from '@motustom/engine';
-import { BoutonSon, LienArcade } from '@tombp/arcade';
+import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
 
 import { Grid } from '../components/Grid.js';
 import { Keyboard } from '../components/Keyboard.js';
@@ -262,57 +262,63 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
       <AnimatePresence>
         {roundOver && (
           <motion.div
-            className="fixed inset-0 z-20 grid place-items-center p-4"
-            style={{ background: 'rgb(7 18 50 / 0.86)' }}
+            className="fixed inset-0 z-20 grid place-items-center overflow-y-auto"
+            style={{ background: game.over ? 'var(--color-nuit)' : 'rgb(7 18 50 / 0.86)' }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <motion.div
-              className="carte flex w-[min(28rem,100%)] flex-col items-center gap-3 p-6 text-center"
-              role="status"
-              aria-live="assertive"
-              initial={{ scale: 0.94, y: 8 }}
-              animate={{ scale: 1, y: 0 }}
-            >
-              <p className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
-                {game.over ? 'Fin de la partie' : `Manche ${String(game.round.index)}`}
-              </p>
-              <p className="font-(family-name:--font-display) text-3xl">
-                {game.over
-                  ? game.champion === null
-                    ? 'Égalité'
+            {game.over ? (
+              /* La fin de la **partie** est l'écran type de la collection : le
+                 même verdict, le même chiffre, et surtout les trois mêmes
+                 actions dans le même ordre (REJOUER · ARCADE · PARTAGER) d'un
+                 jeu à l'autre. La `couleur` est donnée explicitement : le
+                 paquet la devine sur le mot « gagne », qui apparaît aussi bien
+                 quand c'est l'adversaire qui gagne. */
+              <EcranFin
+                id="TBP-007"
+                verdict={
+                  game.champion === null
+                    ? 'ÉGALITÉ'
                     : game.champion === seat
-                      ? 'Vous gagnez'
-                      : `${nameAtSeat(room, game.champion)} gagne`
-                  : game.round.winner === null
+                      ? 'VOUS GAGNEZ'
+                      : `${nameAtSeat(room, game.champion).toUpperCase()} GAGNE`
+                }
+                couleur={game.champion === null ? 'neutre' : game.champion === seat ? 'gagne' : 'perdu'}
+                chiffre={`${String(myScore)} – ${String(otherScore)}`}
+                lignes={[`Le mot de la dernière manche était ${game.round.word ?? '—'}.`]}
+                surRejouer={() => void rematch()}
+              />
+            ) : (
+              <motion.div
+                className="carte m-4 flex w-[min(28rem,100%)] flex-col items-center gap-3 p-6 text-center"
+                role="status"
+                aria-live="assertive"
+                initial={{ scale: 0.94, y: 8 }}
+                animate={{ scale: 1, y: 0 }}
+              >
+                <p className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
+                  Manche {game.round.index}
+                </p>
+                <p className="font-(family-name:--font-display) text-3xl">
+                  {game.round.winner === null
                     ? 'Manche nulle'
                     : game.round.winner === seat
                       ? 'Manche pour vous'
                       : `Manche pour ${nameAtSeat(room, game.round.winner)}`}
-              </p>
-              <p className="text-sm text-(--color-craie-pale)">
-                Le mot était{' '}
-                <strong className="font-(family-name:--font-display) text-lg text-(--color-craie)">
-                  {game.round.word ?? '—'}
-                </strong>
-              </p>
-              <p className="tnum text-sm">
-                {myScore} – {otherScore}
-              </p>
-              {game.over ? (
-                <div className="flex flex-wrap justify-center gap-2">
-                  <button type="button" className="btn" onClick={() => void rematch()}>
-                    Revanche
-                  </button>
-                  <a href="https://arcade.tombp.fr" className="btn btn--sourd">
-                    Retour à l’arcade
-                  </a>
-                </div>
-              ) : (
+                </p>
+                <p className="text-sm text-(--color-craie-pale)">
+                  Le mot était{' '}
+                  <strong className="font-(family-name:--font-display) text-lg text-(--color-craie)">
+                    {game.round.word ?? '—'}
+                  </strong>
+                </p>
+                <p className="tnum text-sm">
+                  {myScore} – {otherScore}
+                </p>
                 <p className="text-xs text-(--color-craie-pale)">La manche suivante arrive…</p>
-              )}
-            </motion.div>
+              </motion.div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
