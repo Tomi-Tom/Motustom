@@ -17,12 +17,34 @@
  */
 
 @import 'tailwindcss';
-@import '@fontsource-variable/archivo';
-@import '@fontsource/archivo-black';
+@import '@fontsource/archivo-black/latin-400.css';
+@import '@fontsource/oswald/latin-600.css';
+
+/*
+ * Archivo variable, face latine seule.
+ *
+ * Le paquet variable n'expose pas de fichier par sous-ensemble comme les
+ * autres : son `index.css` déclare les trois d'un coup (latin, latin étendu,
+ * vietnamien). Or les cinq langues du jeu — français, anglais, espagnol,
+ * italien, allemand — tiennent entièrement dans le latin ; le vietnamien à
+ * lui seul pesait 13 Ko dans le paquet livré (P3 du rapport). La face est
+ * donc déclarée ici, à la main, et c'est la seule qui parte en production.
+ */
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
 
 @theme {
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Archivo Black', 'Archivo Variable', ui-sans-serif, sans-serif;
+  /* Le tableau : la condensée du panneau d'affichage, qui laisse tenir neuf
+     lettres de front sans rétrécir la case. */
+  --font-tableau: 'Oswald Variable', 'Oswald', ui-sans-serif, sans-serif;
 
   /* Le studio, à 20 h 05 : noir de studio, châssis d'antenne. */
   --color-nuit: #0A1230;
@@ -217,7 +239,8 @@ label {
   border-radius: 6px;
   background: var(--color-case);
   box-shadow: inset 0 0 0 2px var(--color-arete);
-  font-family: var(--font-display);
+  font-family: var(--font-tableau);
+  font-weight: 600;
   /* La lettre suit la case au lieu de suivre l'écran : une grille de neuf
      lettres et une grille de cinq ne se lisent pas à la même échelle. */
   font-size: min(2rem, calc(var(--case, 2.4rem) * 0.52));

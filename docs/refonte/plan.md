@@ -1378,7 +1378,7 @@ embarqué par `@fontsource-variable/archivo` sans filtre — cette tâche impose
 `latin` sur **tous** les imports de police, pas seulement Oswald, parce que
 c'est exactement ce qu'elle fait déjà pour les deux polices existantes.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/styles.test.ts — ajouter au describe existant
@@ -1391,12 +1391,12 @@ c'est exactement ce qu'elle fait déjà pour les deux polices existantes.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- styles`
   Attendu : ÉCHEC — les imports actuels (`@fontsource-variable/archivo`,
   sans suffixe de sous-ensemble) ne correspondent pas
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Ajouter aux `dependencies` de `packages/client/package.json` :
   `"@fontsource/oswald": "^5.1.0"`.
@@ -1417,11 +1417,11 @@ c'est exactement ce qu'elle fait déjà pour les deux polices existantes.
   verdicts gardent `--font-display` (Archivo Black), inchangé partout
   ailleurs.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- styles`
   Attendu : `Tests 2 passed (2)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Oswald pour le tableau, latin seulement partout : plus de sous-ensemble vietnamien"`
 
 ### Tâche 3 : restructuration — l'accueil tient dans un écran
