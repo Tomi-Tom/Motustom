@@ -1098,7 +1098,7 @@ Seule la fin de la **partie** (`game.over`) devient `<EcranFin>` — la
 transition de **manche** (voile actuel entre deux manches) reste propre à
 Motustom et sera retravaillée au geste 6 de la partie 5.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/screens/Duel.test.tsx — ajouter au describe existant
@@ -1109,11 +1109,11 @@ Motustom et sera retravaillée au geste 6 de la partie 5.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : ÉCHEC — le bouton actuel s'appelle « Revanche », pas « Rejouer »
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Remplacer le bloc `{game.over ? ( <div className="flex …"> … </div> ) : ( … )}`
   (lignes ~272-283) et sa carte englobante par, uniquement quand `game.over` :
@@ -1137,11 +1137,11 @@ Motustom et sera retravaillée au geste 6 de la partie 5.
   `lignes` ne porte qu'une phrase de repli pour l'instant : la partie 5
   (tâche « Fin de partie ») l'enrichit avec le récapitulatif complet.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : tous les tests de ce fichier passent.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "La fin de partie utilise l'écran type du hub (EcranFin)"`
 
 ---
