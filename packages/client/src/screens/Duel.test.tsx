@@ -102,4 +102,31 @@ describe('l’écran de duel annonce le verdict', () => {
     expect(screen.queryByRole('button', { name: /^abandonner$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /options de la partie|⋯/i })).toBeInTheDocument();
   });
+  /**
+   * Le geste 6 pose l'annonce de fin de manche en `position: absolute`, calée
+   * au bas de la colonne de la grille — c'est-à-dire exactement là où vit
+   * déjà la ligne d'état (« Vous avez trouvé. », « Votre temps est écoulé. »).
+   * Les deux se recouvraient : capture `geste-retournement.png`, où la raison
+   * de l'arrêt se lit à moitié sous le panneau. Une seule des deux phrases
+   * doit occuper cette place, et c'est celle qui apprend quelque chose.
+   */
+  it('ne pose pas deux textes au même endroit à la fin d’une manche', () => {
+    useStore.setState({ game: manche() });
+    render(<Duel room={room} seat={0} />);
+
+    const annonce = screen.getByRole('status');
+    expect(annonce).toHaveTextContent('Vous avez trouvé.');
+    // La ligne d'état de la colonne a cédé la place : sa phrase n'apparaît
+    // qu'une fois dans l'écran, dans l'annonce.
+    expect(screen.getAllByText('Vous avez trouvé.')).toHaveLength(1);
+    expect(annonce.contains(screen.getByText('Vous avez trouvé.'))).toBe(true);
+  });
+
+  it('garde la ligne d’état tant que la manche court', () => {
+    useStore.setState({
+      game: { ...manche(), round: { ...manche().round, phase: 'racing' as const, winner: null }, canGuess: true, solved: [false, false] },
+    });
+    render(<Duel room={room} seat={0} />);
+    expect(screen.getByText('5 essais restants')).toBeInTheDocument();
+  });
 });
