@@ -124,7 +124,7 @@ destinataire dans `rooms.ts:eventFor`, transmis par `wire.ts:push`… et jetés
 par `App.tsx:39`. Sans point d'accroche, aucune tâche suivante de cette partie
 n'est possible.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/lib/events.test.ts
@@ -164,11 +164,11 @@ n'est possible.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- events`
   Attendu : ÉCHEC — `Cannot find module './events.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```ts
   // packages/client/src/lib/events.ts
@@ -230,11 +230,11 @@ n'est possible.
   };
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- events`
   Attendu : `Test Files 1 passed (1)`, `Tests 3 passed (3)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Rebranche le flux d'évènements du serveur : plus rien ne se jette à App.tsx"`
 
 ### Tâche 2 : la riposte dit la vérité
@@ -249,7 +249,7 @@ n'apprend jamais qu'il est en riposte (`Duel.tsx:110-118`, `shadowStatus` ne
 décrit que l'adversaire), et son compteur affiche « 6 essais restants » alors
 qu'un seul essai referme la manche (R41 : `game.ts:304-307`).
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/lib/duelStatus.test.ts
@@ -307,11 +307,11 @@ qu'un seul essai referme la manche (R41 : `game.ts:304-307`).
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- duelStatus`
   Attendu : ÉCHEC — `Cannot find module './duelStatus.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```ts
   // packages/client/src/lib/duelStatus.ts
@@ -375,11 +375,11 @@ qu'un seul essai referme la manche (R41 : `game.ts:304-307`).
   }, [seat]);
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- duelStatus`
   Attendu : `Tests 3 passed (3)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "La riposte se fait savoir : le riposteur apprend qu'il n'a plus qu'un essai"`
 
 ### Tâche 3 : les avis ne s'empilent plus
@@ -394,7 +394,7 @@ recouvrent la grille et les deux sorties (`store.ts:pushNotice`, aucun
 plafond ni fusion). La direction retenue (section D) : « un seul à la fois,
 fusionné s'il se répète, avec un compteur ×3 ».
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/lib/store.test.ts
@@ -441,11 +441,11 @@ fusionné s'il se répète, avec un compteur ×3 ».
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- lib/store`
   Attendu : ÉCHEC — le premier test trouve `notices.length === 8`, pas `1`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```ts
   // packages/client/src/lib/store.ts — remplace l'interface Notice
@@ -497,11 +497,11 @@ fusionné s'il se répète, avec un compteur ×3 ».
   {notice.count > 1 && <span className="tnum"> ×{notice.count}</span>}
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- lib/store`
   Attendu : `Tests 3 passed (3)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Les avis se recomptent au lieu de s'empiler : huit taps ne recouvrent plus la grille"`
 
 ### Tâche 4 : l'adversaire absent se voit à l'écran
@@ -517,7 +517,7 @@ ne les lisait : un adversaire qui ferme son onglet reste affiché comme s'il
 jouait, jusqu'au forfait soixante secondes plus tard (R72, R73), sans un mot
 pour l'annoncer.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/lib/presence.test.ts
@@ -542,11 +542,11 @@ pour l'annoncer.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- presence`
   Attendu : ÉCHEC — `Cannot find module './presence.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```ts
   // packages/client/src/lib/presence.ts
@@ -586,11 +586,11 @@ pour l'annoncer.
   ligne ~205-214), remplacer `status={shadowStatus}` par
   `status={presence ?? shadowStatus}`.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- presence`
   Attendu : `Tests 3 passed (3)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Dit quand l'adversaire n'est plus là, au lieu de le montrer figé en silence"`
 
 ### Tâche 5 : les cases se nomment, pour qui ne les voit pas
@@ -604,7 +604,7 @@ pour l'annoncer.
 lit « P A I E N T » sans jamais dire quelle lettre est bien placée
 (`Grid.tsx`, section A du rapport).
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```ts
   // packages/client/src/lib/a11y.test.ts
@@ -625,11 +625,11 @@ lit « P A I E N T » sans jamais dire quelle lettre est bien placée
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- a11y`
   Attendu : ÉCHEC — `Cannot find module './a11y.js'`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   ```ts
   // packages/client/src/lib/a11y.ts
@@ -668,11 +668,11 @@ lit « P A I E N T » sans jamais dire quelle lettre est bien placée
   </div>
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- a11y`
   Attendu : `Tests 2 passed (2)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Les cases de la grille se nomment pour un lecteur d'écran"`
 
 ### Tâche 6 : `npm test` n'oublie plus le serveur
@@ -687,15 +687,15 @@ d'abord : le serveur importe `@motustom/engine` par son build (`dist/`), pas
 par les sources — un `dist` périmé ferait passer les tests du serveur contre
 un moteur obsolète sans que rien ne le dise.
 
-- [ ] **Étape 1 : constater l'échec (pas un test unitaire, une commande)**
+- [x] **Étape 1 : constater l'échec (pas un test unitaire, une commande)**
   Commande : `npm test 2>&1 | grep -c "server"`
   Attendu : `0` — aucune trace du paquet serveur dans la sortie
 
-- [ ] **Étape 2 : vérifier que les tests serveur existent et passent isolément**
+- [x] **Étape 2 : vérifier que les tests serveur existent et passent isolément**
   Commande : `npm run test -w @motustom/server`
   Attendu : `Tests 7 passed (7)`
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   ```json
   {
@@ -705,13 +705,13 @@ un moteur obsolète sans que rien ne le dise.
   }
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm test`
   Attendu : trois blocs verts — moteur `100 passed`, serveur `7 passed`,
   client `18 passed` (4 `router` + 3 `events` + 3 `duelStatus` + 3 `store` +
   3 `presence` + 2 `a11y`), soit **125 tests**, 0 échec.
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "npm test ne saute plus le serveur, qui fait pourtant autorité"`
 
 ---
@@ -738,7 +738,7 @@ avant l'import de l'écran, montrée à la tâche 2.
 - Créer : `packages/client/src/test/setup.ts`
 - Modifier : `packages/client/vite.config.ts`
 
-- [ ] **Étape 1 : écrire le test qui échoue (le socle lui-même)**
+- [x] **Étape 1 : écrire le test qui échoue (le socle lui-même)**
 
   ```ts
   // packages/client/src/test/setup.test.ts (temporaire — supprimé à l'étape 4)
@@ -754,11 +754,11 @@ avant l'import de l'écran, montrée à la tâche 2.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- test/setup`
   Attendu : ÉCHEC — `document is not defined` (environnement `node` par défaut)
 
-- [ ] **Étape 3 : l'implémentation**
+- [x] **Étape 3 : l'implémentation**
 
   Ajouter aux `devDependencies` de `packages/client/package.json` :
 
@@ -794,12 +794,12 @@ avant l'import de l'écran, montrée à la tâche 2.
   },
   ```
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe, puis retirer le test temporaire**
+- [x] **Étape 4 : lancer, vérifier que ça passe, puis retirer le test temporaire**
   Commande : `npm run test -w @motustom/client -- test/setup`
   Attendu : `Tests 1 passed (1)` — puis supprimer `test/setup.test.ts`
   (son seul rôle était de prouver que jsdom répond).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Installe jsdom et @testing-library/react : le socle de test de rendu"`
 
 ### Tâche 2 : premier test de rendu — le verdict de fin de manche s'annonce
@@ -813,7 +813,7 @@ verdict de manche (« Vous gagnez », « Manche nulle »…) est muet pour un
 lecteur d'écran, alors qu'il est le seul moment du jeu où l'écran prend la
 parole.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/screens/Duel.test.tsx
@@ -882,11 +882,11 @@ parole.
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : ÉCHEC — `Unable to find an accessible element with the role "status"`
 
-- [ ] **Étape 3 : l'implémentation minimale**
+- [x] **Étape 3 : l'implémentation minimale**
 
   Dans `Duel.tsx`, la carte du verdict (ligne ~242) :
 
@@ -907,11 +907,11 @@ parole.
   cette tâche — le mécanisme est déjà prouvé par le test ci-dessus — mais sont
   vérifiés visuellement dans la partie 6.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- screens/Duel`
   Attendu : `Tests 1 passed (1)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Le verdict de fin de manche s'annonce enfin aux lecteurs d'écran"`
 
 ### Tâche 3 : premier test de rendu sur `Grid` — les marques deviennent classes et libellés
@@ -924,7 +924,7 @@ sur le routeur. Aucun test sur `Grid`, `Shadow`, `Keyboard`, `Options`,
 `Duel` ». Ce test ferme le premier de ces trous et vérifie, en une fois, la
 traduction `Mark` → classe CSS **et** la tâche 5 de la partie 1 (`aria-label`).
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/components/Grid.test.tsx
@@ -959,21 +959,21 @@ traduction `Mark` → classe CSS **et** la tâche 5 de la partie 1 (`aria-label`
   });
   ```
 
-- [ ] **Étape 2 : le lancer et vérifier qu'il échoue**
+- [x] **Étape 2 : le lancer et vérifier qu'il échoue**
   Commande : `npm run test -w @motustom/client -- components/Grid`
   Attendu : ÉCHEC si la tâche 5 de la partie 1 n'est pas encore posée sur
   cette branche ; sinon ce test passe déjà et sert de non-régression — dans
   les deux cas, le lancer et lire la sortie avant de continuer.
 
-- [ ] **Étape 3 : implémentation**
+- [x] **Étape 3 : implémentation**
   Rien à écrire : `Grid.tsx` porte déjà `aria-label` depuis la partie 1, tâche
   5. Cette tâche n'ajoute qu'un test de rendu qui le prouve avec un vrai DOM.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/client -- components/Grid`
   Attendu : `Tests 1 passed (1)`
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Premier test de rendu sur Grid : les marques deviennent classes et libellés, vérifié"`
 
 ---
@@ -1163,7 +1163,7 @@ contre robot — le moteur expose déjà tout ce qu'il faut
 réglage actuel, **aucun défaut n'est attendu à `DEFAULT_OPTIONS`** ; c'est la
 mesure elle-même qui est le livrable, pas un correctif.
 
-- [ ] **Étape 1 : écrire le module de simulation et son test**
+- [x] **Étape 1 : écrire le module de simulation et son test**
 
   ```ts
   // packages/engine/src/simulate.ts
@@ -1272,7 +1272,7 @@ mesure elle-même qui est le livrable, pas un correctif.
 
   Ajouter `export * from './simulate.js';` à `packages/engine/src/index.ts`.
 
-- [ ] **Étape 2 : lancer et observer la mesure réelle avant de figer la cible**
+- [x] **Étape 2 : lancer et observer la mesure réelle avant de figer la cible**
   Commande : `npm run test -w @motustom/engine -- simulate`
   Mesure obtenue en écrivant ce plan (60 graines, niveau `correct`,
   réglages par défaut) : **moyenne 133,9 s, médiane 140,5 s, p10 56,8 s,
@@ -1280,16 +1280,16 @@ mesure elle-même qui est le livrable, pas un correctif.
   ci-dessus. Le test devrait donc passer du premier coup ; le relancer suffit
   à le confirmer sur la machine de l'exécutant.
 
-- [ ] **Étape 3 : implémentation**
+- [x] **Étape 3 : implémentation**
   Aucune — la mesure confirme les réglages actuels de `DEFAULT_OPTIONS`
   (`packages/engine/src/types.ts:52-61`). Ne rien changer au moteur.
 
-- [ ] **Étape 4 : lancer, vérifier que ça passe**
+- [x] **Étape 4 : lancer, vérifier que ça passe**
   Commande : `npm run test -w @motustom/engine -- simulate`
   Attendu : `Tests 1 passed (1)`, `Test Files 4 passed (4)` pour tout le paquet
   engine (101 tests avec `simulate.test.ts` en plus des 100 déjà là).
 
-- [ ] **Étape 5 : commit**
+- [x] **Étape 5 : commit**
   `git commit -m "Mesure le rythme d'un duel par simulation : la cible est déjà atteinte"`
 
 ---
@@ -1433,7 +1433,7 @@ c'est exactement ce qu'elle fait déjà pour les deux polices existantes.
 Corrige un P1 (section D) : bas du bouton à `y = 1067` pour 800 px de fenêtre
 sur bureau, page de 1464 px pour 844 px au téléphone.
 
-- [ ] **Étape 1 : écrire le test qui échoue**
+- [x] **Étape 1 : écrire le test qui échoue**
 
   ```tsx
   // packages/client/src/screens/Home.test.tsx — ajouter au describe existant
@@ -2569,17 +2569,17 @@ palette. Cette tâche l'aligne sur les couleurs posées en partie 5, tâche 1.
 
 ### Tâche 5 : pousser, puis vérifier en ligne
 
-- [ ] **Étape 1 :** `cd Motustom && git push`
-- [ ] **Étape 2 :** attendre le déploiement Vercel (ou le déclencher selon la
+- [x] **Étape 1 :** `cd Motustom && git push`
+- [x] **Étape 2 :** attendre le déploiement Vercel (ou le déclencher selon la
   configuration du projet).
-- [ ] **Étape 3 :** une seule capture de l'adresse publique —
+- [x] **Étape 3 :** une seule capture de l'adresse publique —
   `node scripts/capture-geste.mjs verification-prod https://motustom.tombp.fr`
   (depuis `Motustom/`), ou toute méthode équivalente qui ouvre l'URL réelle.
   Attendu : la page n'est pas noire, la palette « studio » est visible, 0
   erreur console.
 - [ ] **Étape 4 :** si `hub/` a changé (tâche 4), le pousser aussi et
   vérifier `arcade.tombp.fr` de la même façon.
-- [ ] **Étape 5 :** rien à committer ici — cette tâche est une vérification,
+- [x] **Étape 5 :** rien à committer ici — cette tâche est une vérification,
   pas une modification.
 
 ---

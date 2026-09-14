@@ -20,7 +20,9 @@ sous `docs/refonte/`.
 **Vague 1 : terminée** (8-9 septembre 2026) — parties 1, 2 et 4 du plan.
 **Vague 2 : terminée le 13 septembre 2026** — parties 3, 5 et 6 (le cadre
 commun `@tombp/arcade`, l'identité et le motion, la vérification finale).
-**Rien n'est poussé : tout est en local sur `main`.**
+**Poussé et déployé le 14 septembre 2026** : le jeu est en ligne sur
+<https://motustom.tombp.fr>. La passe de vérification du 14 au soir a ajouté
+cinq commits (voir plus bas), qui ne sont pas encore poussés.
 
 ### Vague 1 — parties 1, 2, 4
 
@@ -73,6 +75,82 @@ engine, 7 server, 39 client (16 fichiers). L'audit mobile est vert sur les
 deux écrans aux trois formats (390×844, 360×800, 820×1180) : pas de
 débordement horizontal, aucune cible sous 44 px, aucun chevauchement, aucune
 erreur de console. Six captures dans [`captures/`](captures/).
+
+## Vérifié en ligne le 14 septembre au soir
+
+Passe de vérification de bout en bout, en local **et** en production, sur le
+commit déployé `5c1bcc9`. Tout ce qui suit a été mesuré dans un navigateur,
+pas relu dans le code.
+
+### Ce qui a été joué, et où
+
+| Épreuve | Local | Production |
+|---|---|---|
+| Accueil, réglages, ouverture d'une table | ✓ | ✓ |
+| **Duel complet à deux contextes de navigateur** — Alice ouvre, Bob rejoint par le code, manche jouée jusqu'à la trouvaille | ✓ | ✓ (`api/socket` répond, mot `VIRUS` trouvé en 3 essais) |
+| Riposte : barre rouge et « un seul essai » chez celui qu'elle concerne | ✓ | ✓ |
+| Fin de partie : `EcranFin`, verdict, score, récapitulatif, REJOUER · ARCADE · PARTAGER | ✓ | ✓ |
+| Retour au hub avec le numéro : `https://arcade.tombp.fr/#TBP-007` sur les trois écrans | ✓ | ✓ |
+| Bouton de son : bascule et persiste (`tombp.volume` 0.350 ↔ 0.000) | ✓ | ✓ |
+| Moteur de bruitages : un `AudioContext` ouvert au premier geste | ✓ | — |
+| Adversaire qui ferme son onglet : « Bob a perdu la connexion — revient dans 58 s » | ✓ | — |
+| Avis répétés : « Ce mot n'est pas dans le dictionnaire ×7 », un seul bandeau | ✓ | ✓ |
+| Audit mobile aux trois formats (390×844, 360×800, 820×1180) | ✓ | ✓ |
+| 1280×800 : bouton d'action au-dessus du pli (bas à *y* = 788, collé) | ✓ | ✓ |
+| Polices : trois familles servies en latin seul depuis `/assets/*.woff2` | ✓ | ✓ (`document.fonts.size = 3`, Oswald 287 px contre 386 px de repli) |
+| Dictionnaire dans le bundle | aucun mot, aucun chunk `data/` | idem |
+| Erreurs console, requêtes ≥ 400, `pageerror` | **0** | **0** |
+
+Le rideau de transition (`Rideau` du paquet commun) n'est branché nulle part :
+aucune tâche du plan ne le demande pour ce jeu. C'est une absence, pas une
+panne — voir les paliers suivants.
+
+### Ce qui était cassé, et qui est réparé
+
+1. **Les réglages de table avaient disparu de l'écran large** (`598d4ff`).
+   À 640, 820 et 1280 px : vingt-six boutons dans le DOM, **zéro visible**, et
+   aucun moyen de les atteindre. La feuille effaçait le résumé du `<details>`
+   en comptant sur `display: contents` pour le déplier — ce que `display` ne
+   fait pas. Un jeu en cinq langues sans choix de langue sur bureau.
+2. **« Connexion perdue » à chaque chargement de page** (`c5681ef`). Mesuré en
+   production : 180 ms de bandeau rouge plein écran, par-dessus le bouton
+   « Arcade », alors que rien n'était perdu — le socket n'était pas encore
+   ouvert. Deux messages désormais, pour deux situations.
+3. **`theme-color` resté à l'ancienne palette** (`38e785f`) : `#0b1a4a` au lieu
+   du noir de studio `#0A1230`.
+4. **Deux textes au même endroit à la fin d'une manche** (`ede649f`) :
+   l'annonce du geste 6, en `position: absolute` au bas de la colonne,
+   recouvrait la ligne d'état — « Votre temps est écoulé. » illisible au moment
+   précis où elle explique quelque chose.
+5. **L'automate mesurait une case à cocher sur son pixel** (`d63631a`) : les
+   réglages revenus, les trois `sr-only` des règles de maison passaient pour
+   des cibles de 1 × 1 px. C'est leur `<label>` (680 × 55) que le doigt vise.
+
+### Les contrôles, après réparation
+
+```
+npm run typecheck   0 erreur (engine + server + client)
+npm run test        155 tests verts — 101 moteur (4 fichiers),
+                    7 serveur (1 fichier), 47 client (16 fichiers)
+npm run build       ✓ built in 10.99s — dist 552 Ko :
+                    JS 412 Ko (132 Ko gzip), CSS 27,8 Ko, 95 Ko de polices latines
+node scripts/verify-duel.mjs <url>   tout vert, en local et en production
+```
+
+### Ce qui reste ouvert, et pourquoi
+
+- **Le rythme au casque** : les gestes sonores et le noir de studio se jugent à
+  l'oreille, dans un vrai duel. Aucun test ne peut le faire.
+- **« Manche 2 · au meilleur des 1 »** : le moteur autorise jusqu'à `rounds × 3`
+  manches quand personne ne gagne (R5, `maxRounds`), ce qui est juste — mais
+  l'en-tête, lui, se contredit. Formulation à trancher.
+- **Le mot affiché deux fois après la trouvaille** : la ligne jouée, puis la
+  ligne de brouillon que le report remplit en entier. Signalé par l'audit comme
+  inoffensif, jamais traité.
+- **Les cartes-source de `@tombp/arcade`** : chaque fichier de `dist/` porte un
+  `//# sourceMappingURL` dont les sources ne sont pas dans le paquet, d'où un
+  avertissement par module à chaque `vitest`. Défaut du paquet commun, à
+  traiter dans le hub (`files` ne retient que `dist`).
 
 ### L'archive provisoire du paquet
 
@@ -130,8 +208,12 @@ comptent :
 Le plan est exécuté en entier, sauf les deux tâches listées ci-dessus qui ne
 relèvent pas de ce dépôt (la cartouche du hub, le push). Pour la suite :
 
-1. `plan.md` : toutes les cases des parties 1 à 6 sont cochées jusqu'à la
-   tâche 6.3 comprise ; les tâches 6.4 et 6.5 restent ouvertes, exprès.
+1. `plan.md` : 147 cases cochées. Les quatre qui restent tiennent toutes au
+   dépôt `hub` — la palette de la cartouche (tâche 6.4) et la vérification
+   d'`arcade.tombp.fr` qui en dépend (tâche 6.5, étape 4). Les cases des
+   parties 1, 2 et 4, oubliées par la vague 1 alors que le travail était fait
+   et committé, ont été cochées le 14 au soir après vérification dans le
+   navigateur.
 2. Après la publication de `@tombp/arcade`, remplacer la spec `file:` par
    `^0.1.0`, supprimer `vendor/`, relancer `npm run typecheck && npm test`.
 3. Relancer l'audit à tout moment : `npm run dev` dans un terminal, puis
