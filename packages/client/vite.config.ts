@@ -22,17 +22,6 @@ export default defineConfig(configVitestRendu({
       '@': resolve('./src'),
     },
   },
-  test: {
-    server: {
-      deps: {
-        // Le `dist/` du paquet importe ses propres modules sans extension
-        // (`from './fiches'`) : Vite le résout, le chargeur ESM de Node — par
-        // lequel vitest fait passer les dépendances externes — non. Passer le
-        // paquet par Vite règle la question sans y toucher.
-        inline: ['@tombp/arcade'],
-      },
-    },
-  },
   server: {
     host: true,
     port: 5177,

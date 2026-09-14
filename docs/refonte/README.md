@@ -17,6 +17,12 @@ sous `docs/refonte/`.
 
 ## Où en est-on
 
+**Passé à `@tombp/arcade` 0.1.1 le 14 septembre 2026 au soir** : archive
+`vendor/tombp-arcade-0.1.1.tgz`, `test.server.deps.inline` retiré (le
+`dist/` du paquet importe désormais ses modules avec `.js`), bouton de son
+vérifié au navigateur (`document.cookie` et `localStorage` portent tous deux
+`tombp.volume`, zéro erreur console).
+
 **Vague 1 : terminée** (8-9 septembre 2026) — parties 1, 2 et 4 du plan.
 **Vague 2 : terminée le 13 septembre 2026** — parties 3, 5 et 6 (le cadre
 commun `@tombp/arcade`, l'identité et le motion, la vérification finale).
@@ -158,18 +164,18 @@ node scripts/verify-duel.mjs <url>   tout vert, en local et en production
 `npm pack` vendue dans ce dépôt :
 
 ```json
-"@tombp/arcade": "file:../../vendor/tombp-arcade-0.1.0.tgz"
+"@tombp/arcade": "file:../../vendor/tombp-arcade-0.1.1.tgz"
 ```
 
 C'est le seul chemin qui traverse le build Vercel d'un dépôt privé sans
 jeton : l'archive voyage avec le jeu. **Le jour de la publication, cette ligne
-redevient `"^0.1.0"` et `vendor/tombp-arcade-0.1.0.tgz` disparaît.**
+redevient `"^0.1.1"` et `vendor/tombp-arcade-0.1.1.tgz` disparaît.**
 
 ### Ce qui reste, et qui revient à Tom
 
 1. **Publier `@tombp/arcade`** (compte npm, `npm publish` depuis
    `hub-mini-games/packages/arcade`), puis remplacer la spec `file:` par
-   `^0.1.0` ici et supprimer `vendor/`.
+   `^0.1.1` ici et supprimer `vendor/`.
 2. **Partie 6, tâche 4 — la palette de la cartouche.** Elle modifie
    `hub/src/data/games.ts`, c'est-à-dire **un autre dépôt** : hors du
    périmètre de cette vague, qui ne touche que `Motustom`. L'entrée `TBP-007`
@@ -215,7 +221,7 @@ relèvent pas de ce dépôt (la cartouche du hub, le push). Pour la suite :
    et committé, ont été cochées le 14 au soir après vérification dans le
    navigateur.
 2. Après la publication de `@tombp/arcade`, remplacer la spec `file:` par
-   `^0.1.0`, supprimer `vendor/`, relancer `npm run typecheck && npm test`.
+   `^0.1.1`, supprimer `vendor/`, relancer `npm run typecheck && npm test`.
 3. Relancer l'audit à tout moment : `npm run dev` dans un terminal, puis
    `node scripts/verify-duel.mjs http://localhost:5177` dans un autre. Il sort
    en erreur si un point retombe au rouge.
