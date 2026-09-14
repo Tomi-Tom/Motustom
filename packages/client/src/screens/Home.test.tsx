@@ -28,4 +28,33 @@ describe('l’accueil renvoie vers l’arcade avec le bon identifiant', () => {
     expect(resume.closest('details')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /ouvrir la table/i })).toHaveClass('accueil__action');
   });
+  /**
+   * Le `<details>` fermé garde son contenu masqué quelle que soit la valeur de
+   * `display` qu'on lui donne : le navigateur masque l'intérieur par son
+   * propre `::details-content`, que `display: contents` sur le `<details>`
+   * n'atteint pas. Or la feuille efface aussi le résumé au-dessus de 640 px —
+   * donc, sans état initial, les réglages sont à la fois invisibles et
+   * inatteignables sur un écran large : plus de langue, plus de longueur,
+   * plus de règles de maison.
+   */
+  it('déplie les réglages d’emblée sur un écran large, où le résumé est effacé', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('640'),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    render(<Home initialCode="" />);
+    expect(screen.getByText('Régler la table').closest('details')).toHaveAttribute('open');
+    vi.unstubAllGlobals();
+  });
+
+  it('les laisse repliés au téléphone, où le résumé sert de poignée', () => {
+    render(<Home initialCode="" />);
+    expect(screen.getByText('Régler la table').closest('details')).not.toHaveAttribute('open');
+  });
 });
