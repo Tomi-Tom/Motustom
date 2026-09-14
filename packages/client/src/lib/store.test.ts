@@ -40,3 +40,36 @@ describe('les avis ne s’empilent plus', () => {
     expect(useStore.getState().notices).toHaveLength(0);
   });
 });
+
+/**
+ * Une connexion qui n'a jamais été établie n'est pas une connexion perdue.
+ *
+ * Au chargement, `connected` vaut `false` et l'écran annonçait « Connexion
+ * perdue — on réessaie… » en rouge plein écran. Mesuré en production : 180 ms
+ * à chaque ouverture de la page, davantage sur un réseau lent. Le magasin doit
+ * donc distinguer « pas encore » de « plus ».
+ */
+describe('la première connexion n’est pas une connexion perdue', () => {
+  beforeEach(() => {
+    useStore.setState({ connected: false, dejaConnecte: false });
+  });
+
+  it('n’a jamais été connecté au démarrage', () => {
+    expect(useStore.getState().dejaConnecte).toBe(false);
+  });
+
+  it('retient qu’il l’a été une fois, même après une coupure', () => {
+    const { setConnected } = useStore.getState();
+    setConnected(true);
+    expect(useStore.getState().dejaConnecte).toBe(true);
+    setConnected(false);
+    expect(useStore.getState()).toMatchObject({ connected: false, dejaConnecte: true });
+  });
+
+  it('ne se souvient de rien si la connexion n’a jamais abouti', () => {
+    const { setConnected } = useStore.getState();
+    setConnected(false);
+    setConnected(false);
+    expect(useStore.getState().dejaConnecte).toBe(false);
+  });
+});

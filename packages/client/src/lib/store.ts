@@ -26,6 +26,16 @@ export interface Notice {
 
 interface StoreState {
   connected: boolean;
+  /**
+   * Vrai dès que la connexion a abouti **une fois**.
+   *
+   * Sans lui, `connected: false` couvre deux situations opposées : la page qui
+   * vient de s'ouvrir et n'a pas encore fini de se connecter, et le joueur à
+   * qui le serveur vient d'échapper. L'écran annonçait « Connexion perdue » à
+   * chaque chargement — 180 ms de bandeau rouge en production, davantage sur
+   * un réseau lent, et un mensonge à chaque fois.
+   */
+  dejaConnecte: boolean;
   room: RoomView | null;
   game: GameView | null;
   playerId: string | null;
@@ -61,6 +71,7 @@ let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useStore = create<StoreState>((set, get) => ({
   connected: false,
+  dejaConnecte: false,
   room: null,
   game: null,
   playerId: null,
@@ -70,7 +81,8 @@ export const useStore = create<StoreState>((set, get) => ({
   notices: [],
   clockOffset: 0,
 
-  setConnected: (connected) => set({ connected }),
+  setConnected: (connected) =>
+    set({ connected, dejaConnecte: get().dejaConnecte || connected }),
   setPlayerId: (playerId) => set({ playerId }),
 
   applySync: (room, game, serverNow) => {
