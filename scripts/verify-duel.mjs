@@ -49,6 +49,18 @@ const mesurer = () => {
      avec un `::after` en inset négatif, ce que `getBoundingClientRect` ignore
      et qu'un pouce, lui, trouve très bien. */
   const zone = (el) => {
+    /* Une case à cocher masquée aux yeux (`sr-only`, un pixel de côté) n'est
+       pas une cible : c'est son `<label>` que le doigt vise, et c'est lui qui
+       doit mesurer 44 px. Mesurer la boîte de l'input rendrait rouges les
+       trois règles de maison de l'accueil, qui offrent pourtant 680 × 55. */
+    if (el.tagName === 'INPUT') {
+      const boite = el.getBoundingClientRect();
+      const etiquette = el.closest('label');
+      if (boite.height < 8 && etiquette !== null) {
+        const l = etiquette.getBoundingClientRect();
+        return { h: l.height, w: l.width };
+      }
+    }
     const r = el.getBoundingClientRect();
     const apres = getComputedStyle(el, '::after');
     const px = (v) => (v.endsWith('px') ? Number.parseFloat(v) : 0);
