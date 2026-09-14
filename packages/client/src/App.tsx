@@ -24,6 +24,7 @@ import { Lobby } from './screens/Lobby.js';
 export default function App(): JSX.Element {
   const code = useRoute();
   const connected = useStore((state) => state.connected);
+  const dejaConnecte = useStore((state) => state.dejaConnecte);
   const room = useStore((state) => state.room);
   const playerId = useStore((state) => state.playerId);
   const notices = useStore((state) => state.notices);
@@ -93,12 +94,23 @@ export default function App(): JSX.Element {
       */}
       {!connected && (
         <p
+          /*
+            Deux messages, parce qu'il y a deux situations, et qu'elles ne se
+            ressemblent pas. Au chargement, le socket n'est pas encore ouvert :
+            annoncer « Connexion perdue » en rouge plein écran était faux, et
+            mesuré à 180 ms en production à chaque ouverture de la page — plus
+            longtemps sur un réseau lent. Le rouge d'enseigne est réservé à ce
+            qui est vraiment tombé ; l'attente porte l'acier.
+          */
           className="pointer-events-none fixed inset-x-0 top-0 z-30 py-1.5 text-center text-xs font-bold"
-          style={{ background: 'var(--color-place)' }}
+          style={{
+            background: dejaConnecte ? 'var(--color-place)' : 'var(--color-case)',
+            color: 'var(--color-craie)',
+          }}
           role="status"
-          aria-live="assertive"
+          aria-live={dejaConnecte ? 'assertive' : 'polite'}
         >
-          Connexion perdue — on réessaie…
+          {dejaConnecte ? 'Connexion perdue — on réessaie…' : 'Connexion au studio…'}
         </p>
       )}
 
