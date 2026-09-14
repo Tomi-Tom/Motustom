@@ -163,9 +163,24 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   }
 
   const roundOver = game.round.phase === 'over';
+  /** Le verso de fin de manche : il n'apparaît pas quand c'est la partie qui finit. */
+  const afficheLeVerso = roundOver && !game.over;
   const myScore = game.scores[seat] ?? 0;
   const otherScore = game.scores[other] ?? 0;
   const my = myStatus(game, seat);
+
+  /** Où j'en suis : le nombre d'essais, ou la raison pour laquelle je n'en ai plus. */
+  const etat = game.canGuess
+    ? my.riposte
+      ? 'Riposte : il vous reste un seul essai pour égaliser.'
+      : `${String(my.triesLeft)} essais restants`
+    : game.solved[seat] === true
+      ? 'Vous avez trouvé.'
+      : game.outOfTime[seat] === true
+        ? 'Votre temps est écoulé.'
+        : roundOver
+          ? 'Manche terminée.'
+          : 'Plus d’essai pour cette manche.';
 
   /** Ce que fait l'adversaire, dit en une phrase plutôt qu'en icônes. */
   const shadowStatus = ((): string => {
@@ -231,19 +246,15 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
               />
             </div>
 
-            <p className="shrink-0 text-center text-xs text-(--color-craie-pale)">
-              {game.canGuess
-                ? my.riposte
-                  ? 'Riposte : il vous reste un seul essai pour égaliser.'
-                  : `${String(my.triesLeft)} essais restants`
-                : game.solved[seat] === true
-                  ? 'Vous avez trouvé.'
-                  : game.outOfTime[seat] === true
-                    ? 'Votre temps est écoulé.'
-                    : roundOver
-                      ? 'Manche terminée.'
-                      : 'Plus d’essai pour cette manche.'}
-            </p>
+            {/* Tant que la manche court, la ligne d'état vit au pied de la
+                grille. Dès qu'elle s'achève, l'annonce du verso prend cette
+                place exacte — `position: absolute`, calée en bas de la même
+                colonne : garder les deux, c'était les superposer, et rendre
+                illisible la phrase qui dit pourquoi l'on s'est arrêté. Elle
+                déménage donc dans l'annonce, qui la dit une seule fois. */}
+            {!afficheLeVerso && (
+              <p className="shrink-0 text-center text-xs text-(--color-craie-pale)">{etat}</p>
+            )}
 
             {/* Geste 6 : le retournement du plateau.
                 La fin d'une manche est le seul moment d'apprentissage du jeu —
@@ -251,7 +262,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                 Un voile plein écran cachait très exactement la leçon. L'annonce
                 se pose maintenant au pied de la grille, qui reste lisible. */}
             <AnimatePresence>
-              {roundOver && !game.over && (
+              {afficheLeVerso && (
                 <motion.div
                   role="status"
                   aria-live="assertive"
@@ -277,6 +288,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                       {myScore} – {otherScore}
                     </span>
                   </p>
+                  <p className="mt-1 text-xs text-(--color-craie-pale)">{etat}</p>
                 </motion.div>
               )}
             </AnimatePresence>
