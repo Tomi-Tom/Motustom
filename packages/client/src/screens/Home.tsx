@@ -23,6 +23,21 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
   const [options, setOptions] = useState<RoomOptions>(DEFAULT_OPTIONS);
   const [busy, setBusy] = useState(false);
 
+  /*
+   * Les réglages, dépliés d'emblée sur un écran large.
+   *
+   * La feuille efface le résumé au-dessus de 640 px (`.reglages__resume`) et
+   * rend le `<details>` transparent à la mise en page (`display: contents`).
+   * Mais `display` ne déplie rien : un `<details>` fermé masque son contenu
+   * par le `::details-content` du navigateur, que rien de tout cela
+   * n'atteint. Le résultat était un accueil de bureau sans langue, sans
+   * longueur et sans règles de maison — le premier choix du joueur, disparu.
+   * L'état initial le rétablit ; au téléphone, le résumé reste la poignée.
+   */
+  const [reglagesOuverts, setReglagesOuverts] = useState(
+    () => typeof matchMedia === 'function' && matchMedia('(min-width: 640px)').matches,
+  );
+
   const go = async (): Promise<void> => {
     if (busy) return;
     setBusy(true);
@@ -102,7 +117,11 @@ export function Home({ initialCode }: { initialCode: string }): JSX.Element {
                pas la décision : à l'étroit ils repoussaient le bouton d'action
                trois cents pixels sous le pli. Repliés au téléphone, toujours
                dépliés sur un écran large (voir `.reglages` dans la feuille). */
-            <details className="reglages">
+            <details
+              className="reglages"
+              open={reglagesOuverts}
+              onToggle={(event) => setReglagesOuverts(event.currentTarget.open)}
+            >
               <summary className="reglages__resume pastille">Régler la table</summary>
               <div className="reglages__corps">
                 <Options
