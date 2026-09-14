@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 // Chemin depuis la racine du paquet, et non `import.meta.url` : sous jsdom
 // l'URL du module est en `http:`, et `fileURLToPath` la refuse.
 const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8');
+const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
 
 describe('l’identité « le plateau, à 20 h 05 »', () => {
   it('porte les six couleurs de la direction retenue (audit, section D)', () => {
@@ -43,5 +44,21 @@ describe('l’identité « le plateau, à 20 h 05 »', () => {
   it('la case « bien placée » s’allume au lieu de basculer sèchement', () => {
     expect(css).toMatch(/@keyframes allume/);
     expect(css).toMatch(/\.case--place\.case--retourne\s*\{[^}]*animation:[^}]*allume/s);
+  });
+
+  /**
+   * La couleur du navigateur fait partie de la palette.
+   *
+   * `theme-color` peint la barre d'adresse et la barre système du téléphone :
+   * c'est le premier pixel de l'identité, avant même que la page s'affiche.
+   * Elle était restée au bleu d'avant la tâche 5.1, en désaccord de quelques
+   * points avec le noir de studio du fond — un liseré qui ne raccorde pas.
+   */
+  it('peint la barre du navigateur du même noir de studio que le fond', () => {
+    const nuit = /--color-nuit:\s*(#[0-9A-Fa-f]{6})/.exec(css)?.[1];
+    expect(nuit).toBeDefined();
+    expect(html).toMatch(
+      new RegExp(`<meta name="theme-color" content="${String(nuit)}"\\s*/>`, 'i'),
+    );
   });
 });
