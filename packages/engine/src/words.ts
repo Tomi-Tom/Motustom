@@ -12,7 +12,7 @@
  * partagent le même ensemble.
  */
 
-import { ACCEPTED, PICKS } from './data/index.js';
+import { ACCEPTED, COMMON, PICKS } from './data/index.js';
 import { LENGTHS, type Lang, type Rng, type WordLength } from './types.js';
 
 // La normalisation vit à part : elle est le seul morceau de ce fichier dont le
@@ -30,6 +30,7 @@ function slice(blob: string, length: number): string[] {
 
 const acceptedCache = new Map<string, Set<string>>();
 const pickCache = new Map<string, string[]>();
+const commonCache = new Map<string, string[]>();
 
 function key(lang: Lang, length: number): string {
   return `${lang}${String(length)}`;
@@ -62,6 +63,26 @@ export async function pickableWords(lang: Lang, length: number): Promise<string[
 }
 
 /**
+ * Les mots courants, du plus au moins fréquent : le vocabulaire du robot.
+ *
+ * Des formes que les gens emploient vraiment, conjuguées ou non, toutes
+ * acceptées. Le robot n'y cherche plus le mot dans la liste de tirage, qui
+ * le contient forcément (audit P1-6) : son niveau tient à la part de ce
+ * vocabulaire qu'il connaît.
+ */
+export async function commonWords(lang: Lang, length: number): Promise<string[]> {
+  const id = key(lang, length);
+  const cached = commonCache.get(id);
+  if (cached !== undefined) return cached;
+
+  const loader = COMMON[id];
+  if (loader === undefined) throw new Error(`Aucun vocabulaire courant pour ${id}`);
+  const words = slice((await loader()).default, length);
+  commonCache.set(id, words);
+  return words;
+}
+
+/**
  * Prépare tout ce dont une table a besoin, avant que la partie ne commence.
  *
  * Le chargement d'une liste prend quelques dizaines de millisecondes la
@@ -72,7 +93,7 @@ export async function pickableWords(lang: Lang, length: number): Promise<string[
 export async function warmUp(lang: Lang, length: WordLength | null): Promise<void> {
   const lengths = length === null ? LENGTHS : [length];
   await Promise.all(
-    lengths.flatMap((size) => [acceptedWords(lang, size), pickableWords(lang, size)]),
+    lengths.flatMap((size) => [acceptedWords(lang, size), pickableWords(lang, size), commonWords(lang, size)]),
   );
 }
 
