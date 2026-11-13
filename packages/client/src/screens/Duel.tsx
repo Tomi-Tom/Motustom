@@ -26,7 +26,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
-import type { GameView, RoomView } from '@motustom/engine';
+import { drawReason, endExplanation, essais, type GameView, type RoomView } from '@motustom/engine';
 import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
 
 import { AmpoulesScore } from '../components/AmpoulesScore.js';
@@ -66,12 +66,12 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   /**
    * Le plein écran « Mot ! », et la manche qu'il retient.
    *
-   * Le serveur enchaîne la manche suivante deux secondes après la fin de
-   * celle-ci, sans savoir ce que l'écran raconte. Tant que le spectacle n'est
-   * pas fini, on continue donc d'afficher la manche qu'il conclut : la grille
-   * reste celle du mot trouvé, le clavier reste muet, et la nouvelle manche
-   * apparaît d'un coup à la fin. Le débord est court (voir `loto/moment.ts`),
-   * et le même pour les deux joueurs.
+   * Le serveur ouvre la manche suivante `roundBreakMs(n)` après l'essai qui
+   * clôt celle-ci (révélation + 3 s, `engine/src/pacing.ts`), et le spectacle
+   * tient dedans avec plus d'une seconde de marge (test `loto.test.tsx`).
+   * Si le réseau le retardait quand même, on continue d'afficher la manche
+   * qu'il conclut : la grille reste celle du mot trouvé, le clavier reste
+   * muet, et la nouvelle manche apparaît d'un coup à la fin.
    */
   const [moment, setMoment] = useState<Moment | null>(null);
   const cleMoment = useRef(0);
@@ -150,7 +150,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
    * trouve, la version calme quand la manche se ferme sans que j'aie trouvé.
    */
   const [historique, setHistorique] = useState<RoundRecap[]>([]);
-  const essais = useRef(0);
+  const nbEssais = useRef(0);
   const trouveEn = useRef<number | null>(null);
   /** La dernière ligne que j'ai jouée : la version calme attend qu'elle finisse de s'allumer. */
   const derniereLigne = useRef<{ quand: number; duree: number }>({ quand: 0, duree: 0 });
@@ -158,15 +158,15 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   useEffect(() => {
     return onGameEvent((event) => {
       if (event.type === 'round-started') {
-        essais.current = 0;
+        nbEssais.current = 0;
         trouveEn.current = null;
         return;
       }
       if (event.type === 'guessed' && event.seat === seat) {
-        essais.current += 1;
+        nbEssais.current += 1;
         derniereLigne.current = { quand: Date.now(), duree: dureeRevelation(event.marks, event.solved) };
         if (event.solved) {
-          trouveEn.current = essais.current;
+          trouveEn.current = nbEssais.current;
           cleMoment.current += 1;
           setMoment({
             genre: 'gagne',
@@ -238,11 +238,15 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const my = myStatus(g, seat);
   const peutJouer = g.canGuess && !retenue;
 
-  /** Où j'en suis : le nombre d'essais, ou la raison pour laquelle je n'en ai plus. */
+  /**
+   * Où j'en suis : le nombre d'essais, ou la raison pour laquelle je n'en ai
+   * plus. Le compte vient du moteur (`essais`), qui sait que zéro et un sont
+   * au singulier.
+   */
   const etat = g.canGuess
     ? my.riposte
       ? 'Riposte : il vous reste un seul essai pour égaliser.'
-      : `${String(my.triesLeft)} essai${my.triesLeft > 1 ? 's' : ''} restant${my.triesLeft > 1 ? 's' : ''}`
+      : essais(my.triesLeft, 'restant')
     : g.solved[seat] === true
       ? 'Vous avez trouvé.'
       : g.outOfTime[seat] === true
@@ -255,7 +259,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const etatCourt = g.canGuess
     ? my.riposte
       ? 'riposte'
-      : `${String(my.triesLeft)} essai${my.triesLeft > 1 ? 's' : ''}`
+      : essais(my.triesLeft)
     : g.solved[seat] === true
       ? 'trouvé'
       : g.outOfTime[seat] === true
@@ -267,27 +271,34 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
     if (g.solved[other] === true) return 'A trouvé le mot.';
     if (g.outOfTime[other] === true) return 'Temps écoulé.';
     if ((g.triesLeft[other] ?? 0) === 0) return 'Plus d’essai.';
+    const sonTemps = otherRemaining === null ? '' : ` · ${formatClock(otherRemaining)}`;
+    // Pendant la riposte, son échéance est celle de la riposte (20 s au
+    // plus) : c'est ce que j'attends, je dois le voir filer.
     if (g.round.phase === 'riposte' && g.round.firstSolver === seat) {
-      return 'Dernier essai pour égaliser.';
+      return `Dernier essai pour égaliser${sonTemps}`;
     }
-    const reste = g.triesLeft[other] ?? 0;
-    return `${String(reste)} essai${reste > 1 ? 's' : ''} restant${reste > 1 ? 's' : ''}${
-      otherRemaining === null ? '' : ` · ${formatClock(otherRemaining)}`
-    }`;
+    return `${essais(g.triesLeft[other] ?? 0, 'restant')}${sonTemps}`;
   })();
 
   const finDePartie = g.over && moment === null;
   /**
-   * Une partie qui finit sans que personne ait atteint le score : c'est un
-   * forfait (abandon, ou absence au-delà de la minute de grâce). « VOUS
-   * GAGNEZ 0 – 0 » sans raison laissait croire à une erreur.
+   * Pourquoi la partie s'arrête, quand le score ne le dit pas : forfait
+   * (abandon, absence au-delà de la minute de grâce) ou trop de manches
+   * nulles. « VOUS GAGNEZ 0 – 0 » sans raison laissait croire à une erreur.
+   * La phrase vient du moteur (`endExplanation`, R73).
+   *
+   * Un ancien Worker n'envoie pas `endReason` : on retombe alors sur ce que
+   * le score laisse deviner.
    */
-  const forfait =
-    g.over && g.champion !== null && (g.scores[g.champion] ?? 0) < g.needed
-      ? g.champion === seat
-        ? `Par forfait de ${nameAtSeat(room, other)}.`
-        : 'Par forfait : vous avez quitté la table.'
-      : null;
+  const explication = !g.over
+    ? null
+    : g.endReason !== undefined
+      ? endExplanation(g.endReason, seat, g.forfeitedBy ?? null, nameAtSeat(room, other))
+      : g.champion !== null && (g.scores[g.champion] ?? 0) < g.needed
+        ? g.champion === seat
+          ? `Victoire par forfait : ${nameAtSeat(room, other)} a quitté la partie.`
+          : 'Vous avez quitté la partie : elle revient à votre adversaire.'
+        : null;
 
   return (
     <div className={`duel${my.riposte ? ' duel--riposte' : ''}`}>
@@ -319,9 +330,9 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
               <div
                 className={`tableau__boite tableau__chrono${remaining !== null && remaining <= 15000 ? ' tableau__chrono--urgent' : ''}`}
                 role="timer"
-                aria-label="Temps restant"
+                aria-label={my.riposte ? 'Temps pour riposter, au tableau' : 'Temps restant'}
               >
-                <small>temps</small>
+                <small>{my.riposte ? 'riposte' : 'temps'}</small>
                 <b className="chiffres-ambre tnum">{remaining === null ? '—' : formatAmbre(remaining)}</b>
               </div>
               <div className="tableau__titre" aria-hidden="true">
@@ -335,7 +346,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                 <b>{etatCourt}</b>
               </div>
             </div>
-            <BarreRiposte active={my.riposte} />
+            <BarreRiposte active={my.riposte} restantMs={my.riposte ? remaining : null} />
             <div className="tableau__vitre grille-zone">
               <Grid
                 length={length}
@@ -374,7 +385,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                 <p className="duel-verso__mot">Le mot était {g.round.word ?? '—'}</p>
                 <p className="duel-verso__qui">
                   {g.round.winner === null
-                    ? 'Manche nulle'
+                    ? drawReason(g.solved[seat] === true && g.solved[other] === true)
                     : g.round.winner === seat
                       ? 'Manche pour vous'
                       : `Manche pour ${nameAtSeat(room, g.round.winner)}`}
@@ -414,7 +425,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             onSubmit={() => void submitGuess()}
             lang={g.options.lang}
           />
-          <p className="duel-resume">{optionsSummary(g.options)}</p>
+          <p className="duel-resume">{optionsSummary(g.options, g.round.length)}</p>
         </div>
       </div>
 
@@ -455,13 +466,19 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
               couleur={g.champion === null ? 'neutre' : g.champion === seat ? 'gagne' : 'perdu'}
               chiffre={`${String(myScore)} – ${String(otherScore)}`}
               lignes={[
-                ...(forfait === null ? [] : [forfait]),
                 ...(historique.length > 0
                   ? recapLines(historique, seat)
                   : [`Le mot de la dernière manche était ${g.round.word ?? '—'}.`]),
               ]}
               surRejouer={() => void rematch()}
             >
+              {/* La raison de la fin, au tampon du comité des fêtes : elle
+                  se lit avant le récapitulatif, et ne se confond pas avec. */}
+              {explication !== null && (
+                <p className="fin-carton__tampon" role="note">
+                  {explication}
+                </p>
+              )}
               {g.rows.length > 0 && (
                 <div className="fin-carton__grille" aria-label="Vos essais de la dernière manche">
                   {g.rows.map((row, r) => (

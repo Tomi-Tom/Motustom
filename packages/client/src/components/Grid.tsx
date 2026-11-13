@@ -14,7 +14,8 @@
  *   restent.
  *
  * La révélation se fait **lettre par lettre**, de gauche à droite, au rythme de
- * `moment.ts` : 170 ms par case, un peu plus pour une bien placée. Le rythme
+ * `moment.ts`, réglé sur le moteur : `revealMs(n)` en tout, le temps que le
+ * serveur rend au chrono, un peu plus d'attente après une bien placée. Le rythme
  * est porté par la feuille de style (`--depart`), pas par un minuteur React :
  * une fois la ligne posée, plus rien ne se redessine.
  *
@@ -31,7 +32,7 @@ import type { Mark } from '@motustom/engine';
 
 import { clac } from '../audio/bruitages.js';
 import { caseLabel } from '../lib/a11y.js';
-import { departsRevelation } from '../loto/moment.js';
+import { ALLUMAGE_MS, departsRevelation } from '../loto/moment.js';
 
 export interface GridProps {
   length: number;
@@ -78,6 +79,9 @@ export function Grid({
   const geometry = {
     '--colonnes': length,
     '--lignes': tries,
+    // L'allumage d'une case est réglé ici, pas dans la feuille de style : la
+    // dernière case doit se poser pile à `revealMs(n)` du moteur.
+    '--allumage': `${String(ALLUMAGE_MS)}ms`,
   } as CSSProperties;
 
   const revelee = rows[flipRow];

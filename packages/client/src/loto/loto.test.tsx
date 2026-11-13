@@ -1,18 +1,34 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_OPTIONS } from '@motustom/engine';
+import {
+  BETWEEN_ROUNDS_MS,
+  DEFAULT_OPTIONS,
+  letterDelayMs,
+  revealMs,
+  roundBreakMs,
+  type Mark,
+} from '@motustom/engine';
 
 import { Grid } from '../components/Grid.js';
 import { DISPOSITIONS, Keyboard } from '../components/Keyboard.js';
-import { programme } from '../lib/programme.js';
+import { optionsSummary } from '../components/Options.js';
+import { chronoBornes, programme } from '../lib/programme.js';
 import { chronologie, departsRevelation, dureeRevelation } from './moment.js';
-import { MotPleinEcran } from './MotPleinEcran.js';
+import { dureeMoment, MotPleinEcran } from './MotPleinEcran.js';
 import { etatScene } from './scene.js';
 
 afterEach(cleanup);
 
 describe('le rythme de la révélation', () => {
+  const MARQUES: readonly Mark[] = ['right', 'moved', 'none'];
+  /** Une ligne au hasard (graine fixe), jamais toute bien placée. */
+  function ligne(n: number, graine: number): Mark[] {
+    const m: Mark[] = Array.from({ length: n }, (_, i): Mark => MARQUES[(graine * 7 + i * 13 + i * i) % 3] ?? 'none');
+    if (!m.some((x) => x !== 'right')) m[n - 1] = 'none';
+    return m;
+  }
+
   it('allume les cases dans l’ordre, une bien placée retenant un peu la suivante', () => {
     const d = departsRevelation(['right', 'moved', 'none', 'none', 'none', 'none'], false);
     expect(d[0]).toBe(0);
@@ -20,15 +36,48 @@ describe('le rythme de la révélation', () => {
     expect((d[1] ?? 0) - (d[0] ?? 0)).toBeGreaterThan((d[2] ?? 0) - (d[1] ?? 0));
   });
 
-  it('tient une ligne de six en 1,2 s et une ligne de neuf en 1,5 s au plus', () => {
-    expect(dureeRevelation(Array(6).fill('none'), false)).toBeLessThanOrEqual(1200);
-    expect(dureeRevelation(Array(9).fill('none'), false)).toBeLessThanOrEqual(1500);
+  it('dure exactement `revealMs` du moteur, le temps que le serveur rend au chrono', () => {
+    for (let n = 5; n <= 9; n += 1) {
+      for (let graine = 0; graine < 12; graine += 1) {
+        const m = ligne(n, graine);
+        const d = departsRevelation(m, false);
+        expect(d[n - 1]).toBe(letterDelayMs(n - 1));
+        expect(dureeRevelation(m, false)).toBe(revealMs(n));
+      }
+    }
+    expect(revealMs(6)).toBe(1100);
+    expect(revealMs(9)).toBe(1610);
+  });
+
+  it('va plus vite sur la ligne gagnante, jamais plus lentement que `revealMs`', () => {
+    for (let n = 5; n <= 9; n += 1) {
+      expect(dureeRevelation(Array<Mark>(n).fill('right'), true)).toBeLessThanOrEqual(revealMs(n));
+    }
   });
 
   it('finit le plein écran d’un mot de six autour de 2,5 s, attente comprise', () => {
     const c = chronologie(6, 'gagne', dureeRevelation(Array(6).fill('right'), true));
     expect(c.total).toBeGreaterThan(2000);
     expect(c.total).toBeLessThan(2700);
+  });
+
+  /**
+   * Le serveur ouvre la manche suivante `roundBreakMs(n)` après l'essai qui
+   * clôt la manche. Si le spectacle durait plus, l'écran retiendrait la
+   * nouvelle manche, et ce retard serait pris sur le chrono du joueur. On
+   * garde une demi-seconde de marge pour le réseau.
+   */
+  it('tient « Mot ! » et la ligne gagnante dans la pause entre manches, à toutes les longueurs', () => {
+    const MARGE = 500;
+    for (let n = 5; n <= 9; n += 1) {
+      const mot = 'A'.repeat(n);
+      const gagne = { genre: 'gagne' as const, mot, cle: 1, manche: 1, attente: dureeRevelation(Array<Mark>(n).fill('right'), true) };
+      const perdu = { genre: 'perdu' as const, mot, cle: 2, manche: 1, attente: revealMs(n) };
+      expect(dureeMoment(gagne, false)).toBeLessThanOrEqual(roundBreakMs(n) - MARGE);
+      expect(dureeMoment(perdu, false)).toBeLessThanOrEqual(roundBreakMs(n) - MARGE);
+      expect(dureeMoment({ ...perdu, attente: 150 }, false)).toBeLessThanOrEqual(BETWEEN_ROUNDS_MS - MARGE);
+      expect(dureeMoment(gagne, true)).toBeLessThanOrEqual(BETWEEN_ROUNDS_MS - MARGE);
+    }
   });
 });
 
@@ -49,6 +98,10 @@ describe('le tableau lumineux', () => {
     const anneau = screen.getByLabelText('E, présente ailleurs');
     expect(Number.parseInt(anneau.style.getPropertyValue('--depart'), 10)).toBeGreaterThanOrEqual(600);
     expect(screen.getByLabelText('P, bien placée').style.getPropertyValue('--depart')).toBe('0ms');
+    expect(anneau.style.getPropertyValue('--depart')).toBe(`${String(letterDelayMs(4))}ms`);
+    expect(screen.getByRole('group', { name: 'Votre grille' }).style.getPropertyValue('--allumage')).toBe(
+      `${String(revealMs(5) - letterDelayMs(4))}ms`,
+    );
   });
 
   it('ne montre pas de ligne fantôme quand je ne peux plus jouer', () => {
@@ -134,5 +187,22 @@ describe('la scène et le programme', () => {
     expect(programme(DEFAULT_OPTIONS)).toBe(
       'Six lettres, six essais, quatre-vingt-dix secondes par manche. Trois manches au plus. La première lettre sort du boulier.',
     );
+  });
+
+  it('donne le vrai chrono d’un mot long, et sa fourchette quand la longueur varie', () => {
+    expect(programme({ ...DEFAULT_OPTIONS, length: 9 })).toContain('Neuf lettres, six essais, cent vingt secondes par manche.');
+    expect(programme({ ...DEFAULT_OPTIONS, length: 7 })).toContain('cent secondes par manche');
+    expect(programme({ ...DEFAULT_OPTIONS, length: null })).toContain(
+      'de quatre-vingt-dix à cent vingt secondes par manche, selon la longueur.',
+    );
+    expect(programme({ ...DEFAULT_OPTIONS, clockSec: 0 })).toContain('pas de chronomètre');
+  });
+
+  it('résume la table avec le chrono de la longueur jouée, jamais « 90 s » en dur', () => {
+    expect(optionsSummary({ ...DEFAULT_OPTIONS, length: 8 })).toContain('110 s');
+    expect(optionsSummary({ ...DEFAULT_OPTIONS, length: null })).toContain('90 à 120 s');
+    expect(optionsSummary({ ...DEFAULT_OPTIONS, length: null }, 7)).toContain('100 s');
+    expect(optionsSummary({ ...DEFAULT_OPTIONS, length: null }, 7)).not.toContain('90');
+    expect(chronoBornes({ ...DEFAULT_OPTIONS, length: 5 })).toEqual([90, 90]);
   });
 });

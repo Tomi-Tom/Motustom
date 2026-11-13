@@ -19,7 +19,7 @@ import { BoutonSon, LienArcade } from '@tombp/arcade';
 
 import { Options } from '../components/Options.js';
 import { addBot, leaveTable, removeBot, startGame, updateOptions } from '../lib/actions.js';
-import { programme } from '../lib/programme.js';
+import { chronoBornes, programme } from '../lib/programme.js';
 import { invitationLink } from '../lib/router.js';
 import { useStore } from '../lib/store.js';
 import { ChoixRendu } from '../loto/ChoixRendu.js';
@@ -114,11 +114,12 @@ export function Lobby({ room, seat }: { room: RoomView; seat: number }): JSX.Ele
       <section className="tableau salon-tableau" aria-label="Code de la table">
         <div className="tableau__tete">
           <div className="tableau__boite">
-            <small>chrono</small>
+            {/* Le chrono de la manche suit la longueur du mot (R67) : celui
+                d'un mot de neuf lettres est plus long. Quand la longueur
+                varie, le tableau donne le plus court. */}
+            <small>{room.options.length === null && room.options.clockSec !== 0 ? 'chrono dès' : 'chrono'}</small>
             <b className="chiffres-ambre">
-              {room.options.clockSec === 0
-                ? '—'
-                : `${String(Math.floor(room.options.clockSec / 60))}:${String(room.options.clockSec % 60).padStart(2, '0')}`}
+              {room.options.clockSec === 0 ? '—' : minutesAmbre(chronoBornes(room.options)[0])}
             </b>
           </div>
           <div className="tableau__titre">Motustom</div>
@@ -181,4 +182,9 @@ export function Lobby({ room, seat }: { room: RoomView; seat: number }): JSX.Ele
       </section>
     </div>
   );
+}
+
+/** « 1:30 », « 2:00 » : les chiffres du tableau lumineux. */
+function minutesAmbre(sec: number): string {
+  return `${String(Math.floor(sec / 60))}:${String(sec % 60).padStart(2, '0')}`;
 }

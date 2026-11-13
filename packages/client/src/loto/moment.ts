@@ -1,31 +1,33 @@
 /**
  * Les temps de la révélation et du plein écran « Mot ! ».
  *
- * Tout ce que l'écran met en scène tient ici, en millisecondes, pour deux
- * raisons :
+ * Tout ce que l'écran met en scène tient ici, en millisecondes. Les durées
+ * qui engagent le chrono viennent du moteur (`engine/src/pacing.ts`), que le
+ * serveur lit aussi :
  *
- * - le tableau lumineux, le plein écran et la retenue de la manche suivante
- *   lisent les **mêmes** chiffres : si l'un change, les autres suivent ;
- * - le serveur enchaîne la manche suivante **2 000 ms** après la fin de
- *   celle-ci (`BETWEEN_ROUNDS_MS`, `packages/server/src/rooms.ts`), sans rien
- *   savoir de ce que l'écran raconte. Les chiffres sont donc tenus pour que le
- *   spectacle finisse à peu près à ce moment-là ; s'il déborde, l'écran retient
- *   la manche suivante le temps de finir (`Duel.tsx`), et ce débord est le
- *   même pour les deux joueurs.
+ * - une ligne jouée se révèle en `revealMs(n)` (170 ms par lettre + 80 ms),
+ *   exactement le temps que le serveur rend au chrono de celui qui joue : ce
+ *   qu'on passe à regarder ses lettres s'allumer n'est pas pris sur sa
+ *   réflexion ;
+ * - la manche suivante s'ouvre `roundBreakMs(n)` après l'essai qui clôt la
+ *   manche (révélation + `BETWEEN_ROUNDS_MS`, 3 s). La ligne gagnante puis
+ *   « Mot ! » tiennent dedans avec plus d'une seconde de marge (test
+ *   `loto.test.tsx`) : `Duel.tsx` ne retient donc jamais la nouvelle manche
+ *   sur le chrono du joueur.
  */
 
-/** Une lettre de ligne jouée s'allume toutes les 170 ms, comme un néon qui grésille. */
-export const PAS_LETTRE_MS = 170;
-/**
- * Au-delà de sept lettres, le pas raccourcit : la révélation est prise sur le
- * chrono (audit, partie 3), et neuf lettres à 170 ms coûtaient 1,75 s par
- * essai. À 140 ms, une ligne de neuf tient en 1,5 s.
- */
-export const PAS_LETTRE_LONG_MS = 140;
+import { letterDelayMs, REVEAL_STEP_MS, REVEAL_TAIL_MS, revealMs } from '@motustom/engine';
+
 /** Une bien placée se fait attendre un peu plus : c'est elle qu'on espère. */
 export const BONUS_PLACE = 1.15;
-/** Le grésillement d'une case, du premier éclair à la lumière stable. */
-export const ALLUMAGE_MS = 300;
+/**
+ * Le grésillement d'une case de la grille, du premier éclair à la lumière
+ * stable : un pas et la traîne du moteur, pour que la dernière case se pose
+ * pile à `revealMs(n)`.
+ */
+export const ALLUMAGE_MS = REVEAL_STEP_MS + REVEAL_TAIL_MS;
+/** Le grésillement d'une case du plein écran, hors chrono. */
+export const ALLUMAGE_MOT_MS = 300;
 /** La ligne gagnante va plus vite : le plein écran la reprend case par case. */
 export const PAS_GAGNANT_MS = 80;
 
@@ -33,21 +35,28 @@ export const PAS_GAGNANT_MS = 80;
  * Le départ de chaque case d'une ligne qui se révèle, en millisecondes.
  *
  * Le rythme n'est pas un métronome : chaque bien placée retient la suivante
- * d'un sixième de pas.
+ * d'un sixième de pas. Les écarts sont ensuite resserrés pour que la dernière
+ * case parte à `letterDelayMs(n - 1)`, comme le moteur le compte : la ligne
+ * dure ainsi exactement `revealMs(n)`, quelles que soient ses marques.
  */
 export function departsRevelation(marques: readonly string[], gagnante: boolean): number[] {
-  const departs: number[] = [];
-  const pas = marques.length > 7 ? PAS_LETTRE_LONG_MS : PAS_LETTRE_MS;
+  const n = marques.length;
+  if (gagnante) return marques.map((_, i) => i * PAS_GAGNANT_MS);
+  const bruts: number[] = [];
   let t = 0;
   for (const m of marques) {
-    departs.push(Math.round(t));
-    t += gagnante ? PAS_GAGNANT_MS : pas * (m === 'right' ? BONUS_PLACE : 1);
+    bruts.push(t);
+    t += REVEAL_STEP_MS * (m === 'right' ? BONUS_PLACE : 1);
   }
-  return departs;
+  const dernier = bruts[n - 1] ?? 0;
+  const cible = letterDelayMs(Math.max(0, n - 1));
+  const echelle = dernier === 0 ? 1 : cible / dernier;
+  return bruts.map((d, i) => (i === n - 1 ? cible : Math.round(d * echelle)));
 }
 
 /** Durée totale d'une révélation : départ de la dernière case + son allumage. */
 export function dureeRevelation(marques: readonly string[], gagnante: boolean): number {
+  if (!gagnante) return revealMs(marques.length);
   const d = departsRevelation(marques, gagnante);
   return (d[d.length - 1] ?? 0) + ALLUMAGE_MS;
 }
@@ -78,12 +87,12 @@ export function chronologie(n: number, genre: GenreMoment, attente: number): Chr
   const pasLettre = Math.round(Math.min(90, Math.max(50, 480 / Math.max(1, n))));
   if (genre === 'gagne') {
     const rangee = 560;
-    const finLettres = rangee + (n - 1) * pasLettre + ALLUMAGE_MS;
+    const finLettres = rangee + (n - 1) * pasLettre + ALLUMAGE_MOT_MS;
     const extinction = finLettres + 260;
     return { attente, noir: 0, poursuite: 90, boule: 140, rangee, pasLettre, extinction, total: attente + extinction + 260 };
   }
   const rangee = 220;
-  const finLettres = rangee + (n - 1) * pasLettre + ALLUMAGE_MS;
+  const finLettres = rangee + (n - 1) * pasLettre + ALLUMAGE_MOT_MS;
   const extinction = finLettres + 420;
   return { attente, noir: 0, poursuite: 0, boule: 0, rangee, pasLettre, extinction, total: attente + extinction + 260 };
 }
