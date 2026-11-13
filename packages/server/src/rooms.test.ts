@@ -7,7 +7,16 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSeededRng, pickableWords } from '@motustom/engine';
+import {
+  BETWEEN_ROUNDS_MS,
+  RIPOSTE_MS,
+  RIPOSTE_NO_CLOCK_MS,
+  createSeededRng,
+  pickableWords,
+  revealMs,
+  roundBreakMs,
+  roundClockMs,
+} from '@motustom/engine';
 
 import { RoomManager, type Room } from './rooms.js';
 
@@ -159,5 +168,77 @@ describe('le robot face à un humain rapide (audit P1-6)', () => {
     // En 16 s, un robot « correct » (réflexion médiane ≈ 13 s) a joué au moins une fois.
     vi.advanceTimersByTime(30_000);
     expect(room.game?.players[1]?.guesses.length ?? 0).toBeGreaterThan(0);
+  });
+});
+
+describe('le tempo (pacing.ts)', () => {
+  async function table(options: Record<string, unknown>) {
+    const mgr = new RoomManager({ rng: createSeededRng(9) });
+    const { room } = mgr.createRoom('Tom', options, 'tom-1');
+    mgr.joinRoom(room.code, 'Margot', undefined, 'margot-1');
+    await mgr.start(room);
+    const word = room.game?.round.word ?? '';
+    const wrong = (await pickableWords('fr', word.length)).find((w) => w[0] === word[0] && w !== word) ?? '';
+    return { mgr, room, word, wrong };
+  }
+
+  it('R67 — 90 s à 6 lettres, 120 s à 9 lettres', async () => {
+    const six = await table({ length: 6 });
+    expect((six.room.deadlines[0] ?? 0) - Date.now()).toBe(90_000);
+    const nine = await table({ length: 9 });
+    expect((nine.room.deadlines[0] ?? 0) - Date.now()).toBe(roundClockMs(90, 9));
+    expect(roundClockMs(90, 9)).toBe(120_000);
+  });
+
+  it('R67 — la révélation est rendue au chrono de celui qui joue', async () => {
+    const { mgr, room, wrong } = await table({ length: 6 });
+    const before = room.deadlines[0] ?? 0;
+    vi.advanceTimersByTime(5_000);
+    expect(mgr.step(room, 0, { type: 'guess', word: wrong })).toBeNull();
+    expect(room.deadlines[0]).toBe(before + revealMs(6));
+    expect(room.deadlines[1]).toBe(before);
+  });
+
+  it('R41 — la riposte dure 20 s au plus, puis la manche revient au premier', async () => {
+    const { mgr, room, word } = await table({ length: 6 });
+    vi.advanceTimersByTime(10_000);
+    mgr.step(room, 0, { type: 'guess', word });
+    expect(room.game?.round.phase).toBe('riposte');
+    expect(room.deadlines[1]).toBe(Date.now() + RIPOSTE_MS);
+    vi.advanceTimersByTime(RIPOSTE_MS - 1);
+    expect(room.game?.round.phase).toBe('riposte');
+    vi.advanceTimersByTime(1);
+    expect(room.game?.round.phase).toBe('over');
+    expect(room.game?.round.winner).toBe(0);
+  });
+
+  it('R71 — sans chrono, la riposte dure 30 s : la manche ne fige plus', async () => {
+    const { mgr, room, word } = await table({ length: 6, clockSec: 0 });
+    vi.advanceTimersByTime(60_000);
+    mgr.step(room, 1, { type: 'guess', word });
+    expect(room.game?.round.phase).toBe('riposte');
+    vi.advanceTimersByTime(RIPOSTE_NO_CLOCK_MS);
+    expect(room.game?.round.phase).toBe('over');
+    expect(room.game?.round.winner).toBe(1);
+  });
+
+  it('la riposte ne dépasse jamais le chrono qui reste', async () => {
+    const { mgr, room, word } = await table({ length: 6 });
+    vi.advanceTimersByTime(80_000);
+    mgr.step(room, 0, { type: 'guess', word });
+    // Il restait 10 s à Margot : sa riposte en dure 10, pas 20.
+    expect(room.deadlines[1]).toBe(Date.now() + 10_000);
+  });
+
+  it('la manche suivante part après la révélation de la dernière ligne et 3 s de pause', async () => {
+    const { mgr, room, word } = await table({ length: 6, riposte: false });
+    mgr.step(room, 0, { type: 'guess', word });
+    expect(room.game?.round.phase).toBe('over');
+    vi.advanceTimersByTime(roundBreakMs(6) - 1);
+    expect(room.game?.round.index).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(room.game?.round.index).toBe(2);
+    expect(roundBreakMs(6)).toBe(revealMs(6) + BETWEEN_ROUNDS_MS);
+    expect(BETWEEN_ROUNDS_MS).toBe(3_000);
   });
 });
