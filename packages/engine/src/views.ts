@@ -17,7 +17,7 @@
 
 import { carriedOver, letterState } from './mark.js';
 import { canGuess, neededWins } from './game.js';
-import type { GameState, Mark, RoomOptions } from './types.js';
+import type { EndReason, GameState, Mark, RoomOptions } from './types.js';
 
 /** Ma grille : les mots que j'ai tapés, avec leurs marques. */
 export interface MyRow {
@@ -63,6 +63,14 @@ export interface GameView {
   canGuess: boolean;
   over: boolean;
   champion: number | null;
+  /**
+   * Pourquoi la partie s'est arrêtée (`score`, `cap`, `abandon`, `absence`).
+   * Facultatif pour les vues construites à la main (tests de l'écran) ; le
+   * serveur le remplit toujours.
+   */
+  endReason?: EndReason | null;
+  /** Le siège qui a perdu par forfait, sinon `null`. */
+  forfeitedBy?: number | null;
 }
 
 export function viewFor(state: GameState, seat: number): GameView {
@@ -102,5 +110,7 @@ export function viewFor(state: GameState, seat: number): GameView {
     canGuess: canGuess(state, seat),
     over: state.over,
     champion: state.champion,
+    endReason: state.endReason,
+    forfeitedBy: state.forfeitedBy,
   };
 }

@@ -547,7 +547,7 @@ export class RoomManager {
 
         if (room.status === 'playing' && room.game !== null && !room.game.over) {
           this.clearAllTimers(room);
-          this.step(room, seat, { type: 'forfeit' });
+          this.step(room, seat, { type: 'forfeit', cause: 'absence' });
           room.status = 'finished';
         }
         room.seats[seat] = null;

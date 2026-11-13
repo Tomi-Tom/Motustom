@@ -107,6 +107,8 @@ export function createGame({ options, word }: CreateOptions): GameStep {
     },
     over: false,
     champion: null,
+    endReason: null,
+    forfeitedBy: null,
   };
   return { state, events: [roundStarted(state)] };
 }
@@ -186,16 +188,19 @@ function closeRound(state: GameState, winner: number | null, events: GameEvent[]
 
   let champion: number | null = null;
   let over = false;
+  let endReason: GameState['endReason'] = null;
   const leader = scores.indexOf(Math.max(...scores));
   if (scores.some((score) => score >= needed)) {
     champion = leader;
     over = true;
+    endReason = 'score';
   } else if (state.round.index >= maxRounds(state.options.rounds)) {
     // Trop de manches nulles : on tranche sur l'avance, et l'égalité reste
     // une égalité (R45).
     const best = Math.max(...scores);
     champion = scores.filter((score) => score === best).length === 1 ? leader : null;
     over = true;
+    endReason = 'cap';
   }
 
   const next: GameState = {
@@ -204,6 +209,7 @@ function closeRound(state: GameState, winner: number | null, events: GameEvent[]
     round: { ...state.round, phase: 'over', winner },
     over,
     champion,
+    endReason,
   };
 
   const out = [
@@ -217,7 +223,9 @@ function closeRound(state: GameState, winner: number | null, events: GameEvent[]
       scores: [...scores],
     },
   ];
-  if (over) out.push({ type: 'game-over', champion, scores: [...scores] });
+  if (over && endReason !== null) {
+    out.push({ type: 'game-over', champion, scores: [...scores], reason: endReason, forfeitedBy: null });
+  }
   return { state: next, events: out };
 }
 
@@ -334,8 +342,12 @@ function applyTimeout(state: GameState, seat: number): GameStep {
   return { state: next, events };
 }
 
-/** L'abandon : la partie s'arrête et revient à l'adversaire (R73). */
-function applyForfeit(state: GameState, seat: number): GameStep {
+/**
+ * Le forfait : la partie s'arrête et revient à l'adversaire (R73), avec sa
+ * raison — l'écran doit pouvoir dire « par forfait de Margot » plutôt
+ * qu'afficher une victoire à 0 – 0 sans explication.
+ */
+function applyForfeit(state: GameState, seat: number, cause: 'abandon' | 'absence'): GameStep {
   const other = 1 - seat;
   const scores = state.players.map((player) => player.score);
   return {
@@ -344,8 +356,10 @@ function applyForfeit(state: GameState, seat: number): GameStep {
       round: { ...state.round, phase: 'over' },
       over: true,
       champion: other,
+      endReason: cause,
+      forfeitedBy: seat,
     },
-    events: [{ type: 'game-over', champion: other, scores: [...scores] }],
+    events: [{ type: 'game-over', champion: other, scores: [...scores], reason: cause, forfeitedBy: seat }],
   };
 }
 
@@ -367,7 +381,7 @@ export function applyAction(state: GameState, action: Action, ctx: GuessContext)
     case 'timeout':
       return applyTimeout(state, ctx.actor);
     case 'forfeit':
-      return applyForfeit(state, ctx.actor);
+      return applyForfeit(state, ctx.actor, action.cause ?? 'abandon');
     default:
       throw new IllegalActionError('unknown-action', 'Action inconnue');
   }

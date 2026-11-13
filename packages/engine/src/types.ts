@@ -87,6 +87,19 @@ export interface RoundState {
   winner: number | null;
 }
 
+/**
+ * Pourquoi la partie s'est arrêtée, pour que l'écran puisse le dire.
+ *
+ * — `score` : un joueur a atteint la majorité des manches (R5) ;
+ * — `cap` : trop de manches nulles, l'avance tranche (R45) ;
+ * — `abandon` : un joueur a quitté la partie (R73) ;
+ * — `absence` : un joueur n'est pas revenu dans son délai de grâce (R72, R73).
+ *
+ * Sans cette raison, une victoire par forfait s'affichait « VOUS GAGNEZ
+ * 0 – 0 », sans un mot d'explication (audit P2-15).
+ */
+export type EndReason = 'score' | 'cap' | 'abandon' | 'absence';
+
 export interface GameState {
   options: RoomOptions;
   players: PlayerState[];
@@ -94,14 +107,21 @@ export interface GameState {
   over: boolean;
   /** Le vainqueur de la partie, une fois `over` (R5). */
   champion: number | null;
+  /** Pourquoi la partie s'est arrêtée, `null` tant qu'elle court. */
+  endReason: EndReason | null;
+  /** Le siège qui a perdu par forfait (`abandon`, `absence`), sinon `null`. */
+  forfeitedBy: number | null;
 }
 
 export type Action =
   | { type: 'guess'; word: string }
   /** Le temps de ce siège est écoulé (R70). Émise par le serveur, pas par un joueur. */
   | { type: 'timeout' }
-  /** Le joueur abandonne la partie (R73). */
-  | { type: 'forfeit' };
+  /**
+   * Le joueur perd la partie par forfait (R73) : il l'a quittée (`abandon`,
+   * par défaut) ou n'est pas revenu à temps (`absence`, émise par le serveur).
+   */
+  | { type: 'forfeit'; cause?: 'abandon' | 'absence' };
 
 export type GameEvent =
   | { type: 'round-started'; index: number; length: number; firstLetter: string | null }
@@ -110,7 +130,14 @@ export type GameEvent =
   | { type: 'out-of-time'; seat: number }
   | { type: 'riposte-opened'; seat: number }
   | { type: 'round-over'; index: number; winner: number | null; word: string; scores: number[] }
-  | { type: 'game-over'; champion: number | null; scores: number[] };
+  | {
+      type: 'game-over';
+      champion: number | null;
+      scores: number[];
+      reason: EndReason;
+      /** Le siège qui a perdu par forfait, sinon `null`. */
+      forfeitedBy: number | null;
+    };
 
 export interface GameStep {
   state: GameState;
