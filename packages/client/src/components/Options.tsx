@@ -32,19 +32,25 @@ export const LANG_LABEL: Record<Lang, string> = {
   de: 'Allemand',
 };
 
-/** Le drapeau en toutes lettres serait plus long que le nom : on garde le nom. */
-export const LANG_FLAG: Record<Lang, string> = {
-  fr: '🇫🇷',
-  en: '🇬🇧',
-  es: '🇪🇸',
-  it: '🇮🇹',
-  de: '🇩🇪',
+/**
+ * Les cartons de langue de l'accueil : le mot « mot » dans la langue, et le
+ * nom de la langue dans elle-même. Un drapeau dit un pays, pas une langue, et
+ * il ne s'affiche pas sous Windows.
+ */
+export const LANG_CARTON: Record<Lang, { mot: string; nom: string; teinte: string }> = {
+  fr: { mot: 'MOT', nom: 'Français', teinte: '#F0B3A6' },
+  en: { mot: 'WORD', nom: 'English', teinte: '#A9C9E8' },
+  es: { mot: 'PALABRA', nom: 'Español', teinte: '#F2D37E' },
+  it: { mot: 'PAROLA', nom: 'Italiano', teinte: '#B5DCA9' },
+  de: { mot: 'WORT', nom: 'Deutsch', teinte: '#D9BDE6' },
 };
 
 export interface OptionsProps {
   options: RoomOptions;
   editable: boolean;
   onChange: (patch: Partial<RoomOptions>) => void;
+  /** À l'accueil, la langue se choisit sur les cartons : inutile de la redire. */
+  sansLangue?: boolean;
 }
 
 function Segment<T extends string | number | null>({
@@ -65,10 +71,10 @@ function Segment<T extends string | number | null>({
   onPick: (choice: T) => void;
 }): JSX.Element {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="reglage flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-bold">{label}</span>
-        <span className="text-[11px] text-(--color-craie-pale)">{hint}</span>
+        <span className="reglage__nom">{label}</span>
+        <span className="reglage__aide">{hint}</span>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {choices.map((choice) => {
@@ -80,12 +86,7 @@ function Segment<T extends string | number | null>({
               disabled={!editable}
               onClick={() => onPick(choice)}
               className="pastille"
-              style={{
-                background: picked ? 'var(--color-place)' : 'var(--color-case)',
-                color: picked ? '#fff' : 'var(--color-craie-pale)',
-                boxShadow: picked ? 'none' : 'inset 0 0 0 1px var(--color-arete)',
-                cursor: editable ? 'pointer' : 'default',
-              }}
+              style={{ cursor: editable ? 'pointer' : 'default' }}
               aria-pressed={picked}
             >
               {render(choice)}
@@ -112,7 +113,7 @@ function Toggle({
 }): JSX.Element {
   return (
     <label
-      className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg p-2 transition"
+      className="reglage-coche flex min-h-11 cursor-pointer items-start gap-3 rounded-lg p-2 transition"
       style={{ cursor: editable ? 'pointer' : 'default' }}
     >
       <input
@@ -124,36 +125,31 @@ function Toggle({
           if (editable) onToggle();
         }}
       />
-      <span
-        aria-hidden="true"
-        className="mt-0.5 grid size-5 shrink-0 place-items-center rounded"
-        style={{
-          background: checked ? 'var(--color-place)' : 'var(--color-case)',
-          boxShadow: checked ? 'none' : 'inset 0 0 0 2px var(--color-arete)',
-        }}
-      >
-        {checked ? '✓' : ''}
-      </span>
+      {/* La case cochée reçoit un jeton rouge, comme une case de carton de
+          loto : la même forme que « bien placée », sans avoir à lire. */}
+      <span aria-hidden="true" className="coche mt-0.5 shrink-0" data-coche={checked ? '' : undefined} />
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-sm font-bold">{label}</span>
-        <span className="text-xs leading-snug text-(--color-craie-pale)">{hint}</span>
+        <span className="reglage__nom">{label}</span>
+        <span className="reglage__aide leading-snug">{hint}</span>
       </span>
     </label>
   );
 }
 
-export function Options({ options, editable, onChange }: OptionsProps): JSX.Element {
+export function Options({ options, editable, onChange, sansLangue = false }: OptionsProps): JSX.Element {
   return (
-    <div className="flex flex-col gap-4">
-      <Segment<Lang>
-        label="Langue"
-        hint="le dictionnaire et les mots tirés"
-        value={options.lang}
-        choices={LANGS}
-        render={(lang) => `${LANG_FLAG[lang]} ${LANG_LABEL[lang]}`}
-        editable={editable}
-        onPick={(lang) => onChange({ lang })}
-      />
+    <div className="reglages-liste flex flex-col gap-4">
+      {!sansLangue && (
+        <Segment<Lang>
+          label="Langue"
+          hint="le dictionnaire et les mots tirés"
+          value={options.lang}
+          choices={LANGS}
+          render={(lang) => LANG_LABEL[lang]}
+          editable={editable}
+          onPick={(lang) => onChange({ lang })}
+        />
+      )}
 
       <Segment<WordLength | null>
         label="Longueur"

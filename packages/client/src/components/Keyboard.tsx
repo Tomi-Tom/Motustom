@@ -10,9 +10,9 @@
  * de proposer un mot contenant une lettre qu'il sait absente, ne serait-ce que
  * pour tester une position. Un clavier qui l'en empêche décide à sa place.
  *
- * **La disposition est AZERTY.** Le jeu se joue d'abord en français ; les autres
- * langues empruntent la même, parce qu'un clavier qui change de forme selon la
- * langue oblige à réapprendre où sont les touches à chaque partie.
+ * **La disposition suit la langue** (`DISPOSITIONS`) : AZERTY en français,
+ * QWERTZ en allemand, QWERTY ailleurs. Le carton de lettres doit ressembler au
+ * clavier qu'on a sous les doigts.
  *
  * **Valider et Effacer encadrent la dernière rangée**, aux deux extrémités, à
  * l'endroit exact où le pouce les cherche sur un clavier de téléphone. Ils sont
@@ -22,9 +22,20 @@
 
 import { type JSX } from 'react';
 
-import type { Mark } from '@motustom/engine';
+import type { Lang, Mark } from '@motustom/engine';
 
-const ROWS = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
+/**
+ * La disposition suit la langue de la partie : celle du clavier qu'un joueur
+ * de cette langue a sous les doigts. L'espagnol et l'italien prennent le
+ * QWERTY (le Ñ se plie en N, comme les accents).
+ */
+export const DISPOSITIONS: Record<Lang, readonly [string, string, string]> = {
+  fr: ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'],
+  en: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+  es: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+  it: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+  de: ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'],
+};
 
 export interface KeyboardProps {
   letters: Record<string, Mark>;
@@ -32,6 +43,8 @@ export interface KeyboardProps {
   onLetter: (letter: string) => void;
   onBackspace: () => void;
   onSubmit: () => void;
+  /** La langue de la partie : elle choisit la disposition. */
+  lang?: Lang;
 }
 
 const MARK_CLASS: Record<Mark, string> = {
@@ -46,11 +59,13 @@ export function Keyboard({
   onLetter,
   onBackspace,
   onSubmit,
+  lang = 'fr',
 }: KeyboardProps): JSX.Element {
+  const ROWS = DISPOSITIONS[lang];
   return (
-    <div className="flex w-full flex-col gap-1.5" aria-label="Clavier">
+    <div className="clavier flex w-full flex-col" aria-label="Clavier">
       {ROWS.map((row, index) => (
-        <div key={row} className="flex justify-center gap-1">
+        <div key={row} className="clavier__rang flex justify-center">
           {index === 2 && (
             <button
               type="button"
@@ -58,7 +73,7 @@ export function Keyboard({
               onClick={onSubmit}
               disabled={disabled}
             >
-              Valider
+              <span>Valider</span>
             </button>
           )}
           {[...row].map((letter) => (
@@ -70,7 +85,7 @@ export function Keyboard({
               disabled={disabled}
               aria-label={`Lettre ${letter}`}
             >
-              {letter}
+              <span>{letter}</span>
             </button>
           ))}
           {index === 2 && (
@@ -81,7 +96,7 @@ export function Keyboard({
               disabled={disabled}
               aria-label="Effacer la dernière lettre"
             >
-              ⌫
+              <span>⌫</span>
             </button>
           )}
         </div>

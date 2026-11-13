@@ -1,0 +1,2070 @@
+/**
+ * La salle des fêtes, mise en scène.
+ *
+ * Deux modes, une seule arborescence (voir `scene.ts`) :
+ *
+ * - **scène** (`data-mode="scene"`, écran d'ordinateur) : tout est posé dans
+ *   un repère de 1920 × 1080, puis réduit d'un seul `transform`. Le boulier,
+ *   le tableau, les cartons ont une place fixe, la même de l'accueil au jeu ;
+ * - **fluide** (`data-mode="fluide"`, téléphone, fenêtre étroite) : la page qui
+ *   ne défile pas, mesurée au pouce, avec la même peau.
+ *
+ * Coût : rien ne bouge en continu hors du boulier (canvas, cadence selon le
+ * palier) et, en Splendide, du néon qui bourdonne. Pas de `filter` animé, pas
+ * de `mix-blend-mode` plein écran ; les confettis et la boule géante ne
+ * bougent que par `transform` et `opacity`.
+ */
+
+/* --- Le cadre ----------------------------------------------------------- */
+
+.loto {
+  position: relative;
+  min-height: 100%;
+}
+
+.loto[data-mode='scene'] {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-mur);
+}
+
+.loto[data-mode='scene'] .loto-scene {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 50% 50%;
+  font-size: 22px;
+}
+
+.loto[data-mode='fluide'] .loto-scene {
+  position: relative;
+  min-height: 100%;
+}
+
+.loto-ecran {
+  position: relative;
+  z-index: 2;
+}
+
+.loto[data-mode='scene'] .loto-ecran {
+  position: absolute;
+  inset: 0;
+}
+
+/* --- La salle ----------------------------------------------------------- */
+
+.salle {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.loto[data-mode='fluide'] .salle {
+  position: fixed;
+}
+
+/* Le mur déborde de la scène de tous côtés : sur un écran plus large ou plus
+   haut que 16:9, on voit encore la salle. Le carreau est calé sur l'origine
+   de la scène. */
+.salle-mur {
+  position: absolute;
+  left: -1920px;
+  right: -1920px;
+  top: -1080px;
+  height: calc(1080px + 880px);
+  background:
+    var(--tex-mur) 1920px 1080px / 800px 400px repeat,
+    var(--color-mur);
+}
+
+.salle-soubassement {
+  position: absolute;
+  left: -1920px;
+  right: -1920px;
+  top: 874px;
+  height: 1500px;
+  border-top: 8px solid var(--color-filet);
+  background:
+    var(--tex-soubassement) 0 0 / 640px 320px repeat,
+    var(--color-soubassement);
+}
+
+/* La lumière des néons tombe du plafond ; le bas de la salle est plus sombre. */
+.salle-lumiere {
+  position: absolute;
+  left: -1920px;
+  right: -1920px;
+  top: -1080px;
+  bottom: -1080px;
+  background:
+    radial-gradient(ellipse 1350px 600px at 50% 1026px, rgb(255 255 250 / 0.28), rgb(255 255 255 / 0) 70%),
+    linear-gradient(180deg, rgb(0 0 0 / 0) 1700px, rgb(0 0 0 / 0.18) 2160px);
+}
+
+.salle-neon {
+  position: absolute;
+  left: 760px;
+  top: -6px;
+  width: 400px;
+  height: 30px;
+  z-index: 3;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(180deg, #cfd2cf, #9da19e);
+  box-shadow: 0 6px 10px rgb(0 0 0 / 0.25);
+}
+
+.salle-neon i {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 5px;
+  height: 12px;
+  border-radius: 6px;
+  background: #f6fbf8;
+  box-shadow: 0 0 18px 4px rgb(235 250 245 / 0.6);
+}
+
+/* En Splendide, le néon bourdonne : deux hoquets toutes les sept secondes. */
+[data-palier='haut'] .salle-neon i {
+  animation: bourdon 7s steps(1) infinite;
+}
+
+@keyframes bourdon {
+  0%,
+  93%,
+  100% {
+    opacity: 1;
+  }
+  94% {
+    opacity: 0.55;
+  }
+  95% {
+    opacity: 1;
+  }
+  96.5% {
+    opacity: 0.7;
+  }
+}
+
+.salle-guirlande {
+  position: absolute;
+  left: -1920px;
+  top: 0;
+  width: 5760px;
+  height: 140px;
+  z-index: 4;
+  overflow: visible;
+}
+
+html:not([data-palier='bas']) .salle-guirlande {
+  filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.18));
+}
+
+.guirlande__papier {
+  fill: none;
+  stroke-width: 16;
+  stroke-dasharray: 7 3;
+  opacity: 0.95;
+}
+
+.guirlande__ombre {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.18);
+  stroke-width: 2;
+  transform: translateY(7px);
+}
+
+.salle-haut-parleur {
+  position: absolute;
+  left: 1400px;
+  top: 118px;
+  width: 80px;
+  height: 80px;
+  z-index: 5;
+}
+
+.salle-pavillon {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2a2a2c 0 18%, #8f9396 22%, #d3d6d8 60%, #7d8184 100%);
+  box-shadow: 3px 8px 10px rgb(0 0 0 / 0.3);
+}
+
+/* Le boulier : sur l'estrade à l'accueil, monté au poste de gauche dès le
+   salon. C'est le seul objet de la salle qui se déplace, une fois. */
+.salle-boulier {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 620px;
+  height: 660px;
+  z-index: 3;
+  transform-origin: 0 0;
+  transform: translate(70px, 140px) scale(0.7);
+  transition: transform 0.8s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.salle[data-ecran='accueil'] .salle-boulier {
+  transform: translate(110px, 360px);
+}
+
+.salle-boulier canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 620px;
+  height: 560px;
+}
+
+.salle-goulotte {
+  position: absolute;
+  left: 110px;
+  top: 560px;
+  width: 400px;
+  height: 92px;
+}
+
+.salle-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+  height: 66px;
+  border-radius: 33px;
+  background: linear-gradient(180deg, #6d6f73, #c7cacd 30%, #8d9094);
+  box-shadow:
+    inset 0 4px 8px rgb(0 0 0 / 0.4),
+    0 8px 16px rgb(0 0 0 / 0.3);
+}
+
+.salle-boules-accueil {
+  position: absolute;
+  left: 12px;
+  top: 18px;
+  display: flex;
+  gap: 6px;
+}
+
+.salle[data-ecran='accueil'] .boule-tiree,
+.salle:not([data-ecran='accueil']) .salle-boules-accueil {
+  display: none;
+}
+
+.boule {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #fff 0 6%,
+    var(--c) 30%,
+    color-mix(in srgb, var(--c), #000 35%) 100%
+  );
+  box-shadow: 2px 4px 5px rgb(0 0 0 / 0.35);
+  font: 800 26px/1 var(--font-pochoir);
+  color: var(--color-encre);
+}
+
+.boule::before {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  z-index: -1;
+  border-radius: 50%;
+  background: #fbf8ef;
+}
+
+/* La boule tirée : elle porte la première lettre, au bout de la goulotte. */
+.boule-tiree {
+  position: absolute;
+  right: -6px;
+  top: -14px;
+  display: grid;
+  place-items: center;
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 5%, #f2d37e 30%, #9c7f2c 100%);
+  box-shadow: 3px 6px 8px rgb(0 0 0 / 0.4);
+}
+
+.boule-tiree span {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #fbf8ef;
+  font: 800 56px/1 var(--font-pochoir);
+  color: var(--color-encre);
+}
+
+.boule-tiree[data-attente] {
+  opacity: 0;
+}
+
+/* Au téléphone, la salle n'est qu'un mur : ni boulier ni néon, la place est
+   au tableau et au clavier. */
+.loto[data-mode='fluide'] .salle-boulier,
+.loto[data-mode='fluide'] .salle-neon,
+.loto[data-mode='fluide'] .salle-haut-parleur,
+.loto[data-mode='fluide'] .salle-soubassement,
+.loto[data-mode='fluide'] .salle-lumiere {
+  display: none;
+}
+
+.loto[data-mode='fluide'] .salle-mur {
+  inset: 0;
+  height: auto;
+  background:
+    var(--tex-mur) 0 0 / 400px 200px repeat,
+    var(--color-mur);
+}
+
+.loto[data-mode='fluide'] .salle-guirlande {
+  left: -1920px;
+  height: 70px;
+  width: 5760px;
+}
+
+/* --- La barre de la salle (arcade, rendu, son) -------------------------- */
+
+.barre-salle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.barre-salle__vide {
+  flex: 1;
+}
+
+.loto[data-mode='scene'] .barre-salle {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 150px;
+  z-index: 10;
+}
+
+.loto[data-mode='scene'] .duel-barre,
+.loto[data-mode='scene'] .salon .barre-salle {
+  top: 14px;
+}
+
+.loto[data-mode='scene'] .accueil .barre-salle {
+  top: 14px;
+}
+
+/* --- L'accueil ---------------------------------------------------------- */
+
+.banniere {
+  position: relative;
+  text-align: center;
+  background: var(--tex-kraft), var(--color-kraft);
+  box-shadow: 0 10px 20px rgb(0 0 0 / 0.25);
+  clip-path: polygon(0 3%, 8% 0, 22% 2%, 40% 0, 61% 3%, 80% 0, 100% 2%, 99% 97%, 82% 100%, 60% 97%, 38% 100%, 18% 97%, 1% 100%);
+}
+
+.banniere p,
+.banniere h1 {
+  margin: 0;
+}
+
+.banniere__sur {
+  font: 700 28px/1 var(--font-feutre);
+  color: #5a3a1c;
+}
+
+.banniere__titre {
+  margin-top: 4px !important;
+  font: 400 132px/1 var(--font-reclame);
+  color: var(--color-place);
+  text-shadow: 5px 5px 0 #2a1a10;
+  letter-spacing: 0.01em;
+}
+
+.banniere__sous {
+  margin-top: 8px !important;
+  font: 700 30px/1 var(--font-feutre);
+  color: #2a1a10;
+}
+
+.scotch {
+  position: absolute;
+  top: -8px;
+  width: 120px;
+  height: 36px;
+  background: rgb(240 235 210 / 0.6);
+}
+
+.scotch--g {
+  left: 60px;
+  transform: rotate(-6deg);
+}
+
+.scotch--d {
+  right: 60px;
+  transform: rotate(5deg);
+}
+
+.carton-nom {
+  position: relative;
+  padding: 22px 28px;
+}
+
+.carton-nom__tete {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #6a3a2e;
+  font-size: 18px;
+  font-weight: 600;
+  color: #6a3a2e;
+}
+
+.carton-nom__champ {
+  display: block;
+  margin-top: 16px;
+}
+
+.carton-nom__champ > span {
+  font-size: 22px;
+  font-weight: 600;
+  color: #6a3a2e;
+}
+
+.carton-nom__champ input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px dashed rgb(106 58 46 / 0.5);
+  background: none;
+  font: 700 62px/1.1 var(--font-feutre);
+  color: var(--color-feutre);
+}
+
+.carton-nom__champ input::placeholder {
+  color: rgb(31 42 68 / 0.3);
+}
+
+.carton-nom__cases {
+  position: absolute;
+  right: 28px;
+  bottom: 20px;
+  display: flex;
+  gap: 4px;
+}
+
+.carton-nom__cases i {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #6a3a2e;
+}
+
+.jeton-place::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: rgb(214 40 30 / 0.85);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.25);
+}
+
+.jeton-ailleurs::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 5px solid var(--color-ailleurs);
+  border-radius: 50%;
+  box-shadow: 1px 2px 2px rgb(0 0 0 / 0.3);
+}
+
+.langues__titre {
+  margin: 0 0 6px 4px;
+  font-size: 28px;
+}
+
+.langues__cartons {
+  display: flex;
+  gap: 16px;
+}
+
+.carton-langue {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 178px;
+  height: 132px;
+  padding: 16px 12px 10px;
+  border: 0;
+  background: var(--tex-carton), var(--c);
+  box-shadow: 2px 6px 12px rgb(0 0 0 / 0.25);
+  color: var(--color-encre);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.carton-langue:nth-child(odd) {
+  transform: rotate(-1.4deg);
+}
+
+.carton-langue:nth-child(even) {
+  transform: rotate(1.2deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .carton-langue:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.carton-langue b {
+  font: 800 40px/1 var(--font-pochoir);
+  letter-spacing: 0.02em;
+}
+
+.carton-langue span {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+/* Le carton choisi reçoit son jeton rouge, comme une case de loto. */
+.carton-langue[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 42px;
+  height: 42px;
+  background: rgb(214 40 30 / 0.88);
+  box-shadow:
+    inset 0 0 0 3px rgb(255 255 255 / 0.25),
+    2px 3px 3px rgb(0 0 0 / 0.35);
+}
+
+.pupitre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.code-carton {
+  --carton-teinte: #f2d37e;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  transform: rotate(-1deg);
+}
+
+.code-carton__champ {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.code-carton__champ span {
+  width: 110px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.code-carton__champ input {
+  width: 130px;
+  padding: 4px 8px;
+  border: 2px solid var(--color-encre);
+  background: #fbf6e4;
+  font: 800 40px/1 var(--font-pochoir);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-encre);
+}
+
+.programme {
+  --carton-teinte: #f7f4ea;
+  position: relative;
+  padding: 12px 22px 14px;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.programme::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  width: 90px;
+  height: 30px;
+  margin-left: -45px;
+  background: rgb(240 235 210 / 0.7);
+  transform: rotate(-3deg);
+}
+
+.programme__titre {
+  margin: 0 0 4px;
+  font-size: 30px;
+}
+
+.programme__texte {
+  margin: 0;
+}
+
+/* « Régler la table » : un lien au feutre, qui ouvre une fenêtre-carton. */
+.lien-feutre {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9e1d14;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.fenetre-carton {
+  --carton-teinte: #f7f4ea;
+  padding: 20px 26px 24px;
+}
+
+.fenetre-carton__tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--color-encre);
+}
+
+.fenetre-carton__tete p {
+  margin: 0;
+  font-size: 32px;
+}
+
+
+/* L'accueil en scène : la maquette, à quelques pixels près. */
+.loto[data-mode='scene'] .accueil > * {
+  position: absolute;
+}
+
+.loto[data-mode='scene'] .banniere {
+  left: 400px;
+  top: 92px;
+  width: 1120px;
+  height: 250px;
+  padding-top: 26px;
+  transform: rotate(-0.6deg);
+}
+
+.loto[data-mode='scene'] .carton-nom {
+  left: 830px;
+  top: 400px;
+  width: 560px;
+  height: 250px;
+  transform: rotate(1.2deg);
+}
+
+.loto[data-mode='scene'] .langues {
+  left: 830px;
+  top: 690px;
+  width: 960px;
+}
+
+.loto[data-mode='scene'] .pupitre {
+  left: 1460px;
+  top: 380px;
+  width: 360px;
+}
+
+.loto[data-mode='scene'] .programme {
+  left: 840px;
+  top: 900px;
+  width: 470px;
+  transform: rotate(2deg);
+}
+
+.loto[data-mode='scene'] .reglages-fenetre {
+  left: 520px;
+  top: 150px;
+  z-index: 30;
+  width: 880px;
+  max-height: 880px;
+  overflow: auto;
+  font-size: 20px;
+}
+
+.loto[data-mode='scene'] .accueil-signature {
+  left: 1360px;
+  top: 975px;
+  font-size: 28px;
+  transform: rotate(-1.5deg);
+}
+
+/* L'accueil au téléphone : la même affiche, en colonne. */
+.loto[data-mode='fluide'] .accueil {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  width: min(40rem, 100%);
+  margin-inline: auto;
+  padding: max(0.6rem, env(safe-area-inset-top)) max(0.9rem, env(safe-area-inset-right)) 2rem
+    max(0.9rem, env(safe-area-inset-left));
+}
+
+.loto[data-mode='fluide'] .banniere {
+  padding: 16px 8px 18px;
+}
+
+.loto[data-mode='fluide'] .banniere__sur {
+  font-size: 18px;
+}
+
+.loto[data-mode='fluide'] .banniere__titre {
+  font-size: clamp(48px, 15vw, 84px);
+  text-shadow: 3px 3px 0 #2a1a10;
+}
+
+.loto[data-mode='fluide'] .banniere__sous {
+  font-size: 19px;
+}
+
+.loto[data-mode='fluide'] .carton-nom {
+  padding: 14px 16px 50px;
+}
+
+.loto[data-mode='fluide'] .carton-nom__champ input {
+  font-size: 40px;
+}
+
+.loto[data-mode='fluide'] .carton-nom__cases {
+  right: 16px;
+  bottom: 12px;
+}
+
+.loto[data-mode='fluide'] .carton-nom__cases i {
+  width: 22px;
+  height: 22px;
+}
+
+.loto[data-mode='fluide'] .langues__titre {
+  font-size: 22px;
+}
+
+.loto[data-mode='fluide'] .langues__cartons {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.loto[data-mode='fluide'] .carton-langue {
+  width: calc((100% - 20px) / 3);
+  height: 86px;
+  padding: 10px 8px 8px;
+}
+
+.loto[data-mode='fluide'] .carton-langue b {
+  font-size: 26px;
+}
+
+.loto[data-mode='fluide'] .carton-langue span {
+  font-size: 16px;
+}
+
+.loto[data-mode='fluide'] .carton-langue[aria-pressed='true']::after {
+  width: 26px;
+  height: 26px;
+  right: 8px;
+  top: 8px;
+}
+
+.loto[data-mode='fluide'] .pupitre {
+  gap: 1rem;
+}
+
+.loto[data-mode='fluide'] .code-carton {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.loto[data-mode='fluide'] .programme {
+  font-size: 17px;
+}
+
+.loto[data-mode='fluide'] .accueil-signature {
+  text-align: center;
+  font-size: 18px;
+}
+
+.loto[data-mode='fluide'] .reglages-fenetre {
+  font-size: 16px;
+}
+
+/* Au téléphone, le gros bouton est une pastille large, collée au bas de
+   l'écran visible : il ne descend jamais sous le pli. */
+.loto[data-mode='fluide'] .champignon {
+  width: 100%;
+  height: auto;
+  padding: 6px;
+  border-radius: 999px;
+  background: #1a1a1c;
+}
+
+.loto[data-mode='fluide'] .champignon > span {
+  width: 100%;
+  height: 60px;
+  border-radius: 999px;
+  font-size: 24px;
+  transform: translateY(-4px);
+  box-shadow:
+    0 4px 0 #741710,
+    inset 0 -4px 8px rgb(0 0 0 / 0.25),
+    inset 0 3px 5px rgb(255 255 255 / 0.35);
+}
+
+.loto[data-mode='fluide'] .champignon:disabled > span {
+  font-size: 20px;
+}
+
+.loto[data-mode='fluide'] .accueil__action {
+  position: sticky;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 5;
+}
+
+/* --- Le salon ------------------------------------------------------------ */
+
+.reglette[data-libre] {
+  opacity: 0.75;
+  background: linear-gradient(180deg, #ddd2ad, #c4b484);
+}
+
+.salon-robot {
+  --carton-teinte: #f2d37e;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+}
+
+.salon-robot__champ {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.salon-robot__champ select {
+  min-height: 44px;
+  border: 2px solid var(--color-encre);
+  background: #fbf6e4;
+  padding: 0 0.4rem;
+}
+
+.salon-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 26px 20px;
+  text-align: center;
+}
+
+.salon-code__cases {
+  display: flex;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: copy;
+  --case: 130px;
+}
+
+.salon-code__cases .case {
+  width: var(--case);
+}
+
+.salon-code__aide {
+  margin: 0;
+  color: #d8cfbd;
+  font-size: 22px;
+}
+
+.salon-code__programme {
+  margin: 0;
+  color: #9b9182;
+  font-size: 18px;
+}
+
+.carton-regles {
+  --carton-teinte: #f7f4ea;
+  padding: 16px 20px 20px;
+  font-size: 18px;
+}
+
+.carton-regles__tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--color-encre);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.carton-regles__tete p {
+  margin: 0;
+  font-size: 28px;
+}
+
+.loto[data-mode='scene'] .salon > * {
+  position: absolute;
+}
+
+.loto[data-mode='scene'] .salon-places {
+  left: 90px;
+  top: 640px;
+  width: 420px;
+}
+
+.loto[data-mode='scene'] .salon-tableau {
+  left: 590px;
+  top: 150px;
+  width: 740px;
+}
+
+.loto[data-mode='scene'] .salon-depart {
+  left: 835px;
+  top: 780px;
+}
+
+.loto[data-mode='scene'] .carton-regles {
+  left: 1390px;
+  top: 225px;
+  width: 480px;
+  max-height: 830px;
+  overflow: auto;
+  transform: rotate(-0.8deg);
+}
+
+.loto[data-mode='fluide'] .salon {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(40rem, 100%);
+  margin-inline: auto;
+  padding: max(0.6rem, env(safe-area-inset-top)) max(0.9rem, env(safe-area-inset-right)) 2rem
+    max(0.9rem, env(safe-area-inset-left));
+}
+
+.loto[data-mode='fluide'] .salon-tableau {
+  padding: 0.6rem;
+  gap: 0.6rem;
+}
+
+.loto[data-mode='fluide'] .salon-code {
+  padding: 1rem 0.6rem;
+  gap: 0.7rem;
+}
+
+.loto[data-mode='fluide'] .salon-code__cases {
+  --case: 64px;
+}
+
+.loto[data-mode='fluide'] .salon-code__aide {
+  font-size: 16px;
+}
+
+.loto[data-mode='fluide'] .salon-code__programme {
+  font-size: 14px;
+}
+
+.loto[data-mode='fluide'] .salon-depart {
+  order: 1;
+}
+
+.loto[data-mode='fluide'] .carton-regles {
+  order: 2;
+  font-size: 16px;
+}
+
+/* --- Le tableau, en scène ------------------------------------------------ */
+
+.loto[data-mode='scene'] .tableau {
+  padding: 20px 30px 24px;
+}
+
+.loto[data-mode='scene'] .tableau__tete {
+  height: 96px;
+  margin-bottom: 16px;
+}
+
+.loto[data-mode='scene'] .tableau__boite {
+  width: 170px;
+}
+
+.loto[data-mode='scene'] .tableau__boite small {
+  font-size: 17px;
+}
+
+.loto[data-mode='scene'] .tableau__boite b {
+  font-size: 34px;
+  margin-top: 6px;
+}
+
+.loto[data-mode='scene'] .tableau__chrono b {
+  font-size: 58px;
+  margin-top: 2px;
+}
+
+.loto[data-mode='scene'] .tableau__titre {
+  font-size: 52px;
+}
+
+.tableau__sur {
+  opacity: 0.8;
+}
+
+/* Les rivets du châssis. */
+.tableau__rivets {
+  position: absolute;
+  inset: 8px;
+  pointer-events: none;
+}
+
+.tableau__rivets::before,
+.tableau__rivets::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #8a8178, #3b3530);
+}
+
+.tableau__rivets::before {
+  left: 4px;
+}
+
+.tableau__rivets::after {
+  right: 4px;
+}
+
+/* --- La partie, en scène ------------------------------------------------- */
+
+.loto[data-mode='scene'] .duel {
+  position: absolute;
+  inset: 0;
+}
+
+.loto[data-mode='scene'] .duel-tete,
+.loto[data-mode='scene'] .duel-corps,
+.loto[data-mode='scene'] .duel-grille {
+  display: contents;
+}
+
+.loto[data-mode='scene'] .duel-gauche {
+  position: absolute;
+  left: 90px;
+  top: 640px;
+  width: 420px;
+}
+
+.loto[data-mode='scene'] .reglettes {
+  gap: 22px;
+}
+
+.loto[data-mode='scene'] .reglette {
+  gap: 14px;
+  padding: 12px 18px;
+}
+
+.loto[data-mode='scene'] .reglette__nom {
+  font-size: 30px;
+}
+
+.loto[data-mode='scene'] .reglette__note {
+  font-size: 18px;
+}
+
+.loto[data-mode='scene'] .trou {
+  width: 60px;
+  height: 60px;
+}
+
+.loto[data-mode='scene'] .duel-tableau {
+  position: absolute;
+  left: 590px;
+  top: 150px;
+  width: 740px;
+  height: 905px;
+}
+
+.loto[data-mode='scene'] .tableau__vitre.grille-zone {
+  flex: 1;
+  margin: 0;
+  padding: 16px;
+}
+
+.loto[data-mode='scene'] .grille {
+  --jour: 10px;
+  --case-max: 104px;
+  /* La zone mesure le dedans de la vitre, rembourrage compris : on le retire. */
+  --case: min(
+    (100cqi - 32px - (var(--colonnes) - 1) * var(--jour)) / var(--colonnes),
+    (100cqh - 32px - (var(--lignes) - 1) * var(--jour)) / var(--lignes),
+    var(--case-max)
+  );
+}
+
+.loto[data-mode='scene'] .duel-etat {
+  margin-top: 10px;
+  font-size: 19px;
+}
+
+/* La barre de riposte se pose sur le titre du tableau, entre le chrono et
+   les essais : elle ne décale pas la grille et laisse le chrono visible. */
+.duel-tableau .riposte-barre {
+  position: absolute;
+  z-index: 2;
+}
+
+.loto[data-mode='scene'] .riposte-barre {
+  left: 230px;
+  right: 230px;
+  top: 32px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1.05;
+}
+
+.loto[data-mode='fluide'] .riposte-barre {
+  left: 28%;
+  right: 28%;
+  top: 0.35rem;
+  padding: 0.2rem;
+  font-size: 0.8rem;
+}
+
+.loto[data-mode='scene'] .duel-silhouette {
+  position: absolute;
+  left: 1395px;
+  top: 225px;
+  width: 440px;
+  transform: rotate(-1.2deg);
+}
+
+.loto[data-mode='scene'] .ombre-carte {
+  gap: 10px;
+  padding: 16px 22px 14px;
+}
+
+.loto[data-mode='scene'] .ombre-carte__tete h2 {
+  font-size: 30px;
+}
+
+.loto[data-mode='scene'] .ombre-carte__tete {
+  font-size: 22px;
+}
+
+.loto[data-mode='scene'] .ombre-grille {
+  gap: 5px;
+  /* Le carton garde sa hauteur quel que soit le nombre d'essais : la case se
+     règle sur 300 px de haut pour huit lignes comme pour quatre. */
+  width: min(100%, calc(300px / var(--lignes) * 52 / 46 * var(--colonnes) + (var(--colonnes) - 1) * 5px));
+  margin-inline: auto;
+}
+
+.loto[data-mode='scene'] .ombre {
+  border-width: 2px;
+}
+
+.loto[data-mode='scene'] .ombre-carte__note {
+  font-size: 18px;
+}
+
+.loto[data-mode='scene'] .ombre-carte__etat {
+  font-size: 20px;
+}
+
+.loto[data-mode='scene'] .duel-clavier {
+  position: absolute;
+  left: 1385px;
+  top: 718px;
+  width: 470px;
+  padding: 14px 16px 12px;
+  transform: rotate(0.8deg);
+}
+
+.loto[data-mode='scene'] .duel-clavier__tete {
+  font-size: 18px;
+}
+
+.loto[data-mode='scene'] .touche {
+  flex: 0 0 42px;
+  height: 52px;
+  font-size: 28px;
+}
+
+.loto[data-mode='scene'] .touche--commande {
+  flex: 0 0 80px;
+  font-size: 19px;
+}
+
+.loto[data-mode='scene'] .touche--commande + .touche--commande,
+.loto[data-mode='scene'] .clavier__rang .touche--commande:last-child {
+  flex-basis: 58px;
+}
+
+.loto[data-mode='scene'] .duel-resume {
+  font-size: 15px;
+}
+
+/* Le verso de la manche : un carton posé sous les réglettes, jamais sur le tableau. */
+.duel-verso {
+  --carton-teinte: #f7f4ea;
+  padding: 0.6rem 0.9rem;
+  text-align: center;
+}
+
+.duel-verso p {
+  margin: 0;
+}
+
+.duel-verso__manche {
+  font-size: 0.75em;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #6a3a2e;
+}
+
+.duel-verso__mot {
+  font-family: var(--font-reclame);
+  font-size: 1.5em;
+  color: #9e1d14;
+}
+
+.duel-verso__etat {
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.loto[data-mode='scene'] .duel-verso {
+  position: absolute;
+  left: 90px;
+  top: 862px;
+  width: 420px;
+  font-size: 22px;
+  transform: rotate(-1deg);
+}
+
+.loto[data-mode='scene'] .duel-menu__corps {
+  min-width: 14rem;
+}
+
+/* Les avis : une bulle qui sort du haut-parleur. */
+.loto-avis {
+  pointer-events: none;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.loto[data-mode='scene'] .loto-avis {
+  position: absolute;
+  left: 1500px;
+  top: 112px;
+  width: 390px;
+  align-items: flex-start;
+}
+
+.loto[data-mode='scene'] .bulle {
+  position: relative;
+  padding: 14px 18px;
+  font-size: 26px;
+  transform: rotate(-1deg);
+}
+
+.loto[data-mode='scene'] .bulle::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 22px;
+  border: 10px solid transparent;
+  border-right: 14px solid #fbf8ef;
+  border-left: 0;
+}
+
+.loto[data-mode='fluide'] .loto-avis {
+  position: fixed;
+  inset-inline: 0;
+  top: 3.6rem;
+  padding: 0 1rem;
+}
+
+/* --- Le menu de la partie ----------------------------------------------- */
+
+.duel-menu {
+  position: relative;
+}
+
+.duel-menu__bouton {
+  min-width: 44px;
+  background: rgb(34 30 27 / 0.88);
+  color: var(--color-opale);
+  border-color: transparent;
+  border-radius: 999px;
+  font-size: 1.2rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .duel-menu__bouton:hover:not(:disabled) {
+    background: #3a332d;
+  }
+}
+
+.duel-menu__corps {
+  --carton-teinte: #f7f4ea;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 11rem;
+  padding: 0.6rem;
+}
+
+.duel-menu__corps .choix-rendu {
+  justify-content: space-between;
+}
+
+/* --- La partie au téléphone --------------------------------------------- */
+
+/**
+ * L'écran ne défile pas : la hauteur est découpée une fois pour toutes en
+ * trois bandes — l'en-tête, le tableau, le carton de lettres —, et le tableau
+ * prend ce qui reste. Hauteur en `dvh` : `vh` vaut la fenêtre barre d'adresse
+ * dépliée, et le clavier se retrouvait coupé en bas.
+ */
+.loto[data-mode='fluide'] .duel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  height: 100dvh;
+  overflow: hidden;
+  padding: max(0.4rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) 0
+    max(0.6rem, env(safe-area-inset-left));
+}
+
+.loto[data-mode='fluide'] .duel-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.loto[data-mode='fluide'] .duel-gauche .reglettes {
+  flex-direction: row;
+  gap: 0.3rem;
+}
+
+.loto[data-mode='fluide'] .duel-gauche .reglette {
+  gap: 0.3rem;
+  padding: 0.2rem 0.4rem;
+}
+
+.loto[data-mode='fluide'] .duel-gauche .reglette__nom {
+  max-width: 4.5rem;
+  font-size: 0.85rem;
+}
+
+.loto[data-mode='fluide'] .duel-gauche .trou {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.loto[data-mode='fluide'] .duel-gauche .reglette__trous {
+  gap: 0.2rem;
+}
+
+/* Le choix du rendu se range dans le menu « ⋯ » : la barre est trop courte. */
+.loto[data-mode='fluide'] .duel-barre > .choix-rendu {
+  display: none;
+}
+
+.loto[data-mode='fluide'] .duel-barre .barre-salle__vide {
+  display: none;
+}
+
+.loto[data-mode='fluide'] .duel-barre {
+  gap: 0.3rem;
+}
+
+.loto[data-mode='fluide'] .duel-corps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 0;
+}
+
+.loto[data-mode='fluide'] .duel-grille {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.loto[data-mode='fluide'] .duel-tableau {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: 0.35rem;
+  padding: 0.35rem;
+}
+
+.loto[data-mode='fluide'] .tableau__boite {
+  padding: 0.15rem 0.6rem;
+}
+
+.loto[data-mode='fluide'] .tableau__boite small {
+  font-size: 0.62rem;
+}
+
+.loto[data-mode='fluide'] .tableau__boite b {
+  font-size: 1.2rem;
+}
+
+.loto[data-mode='fluide'] .tableau__titre,
+.loto[data-mode='fluide'] .tableau__sur {
+  display: none;
+}
+
+.loto[data-mode='fluide'] .tableau__vitre {
+  flex: 1;
+  min-height: 0;
+  padding: 0.3rem;
+}
+
+.loto[data-mode='fluide'] .duel-etat {
+  font-size: 0.72rem;
+}
+
+.loto[data-mode='fluide'] .duel-silhouette {
+  width: 5.5rem;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.loto[data-mode='fluide'] .ombre-carte {
+  padding: 0.35rem;
+  gap: 0.3rem;
+}
+
+.loto[data-mode='fluide'] .ombre-carte__tete h2 {
+  font-size: 0.85rem;
+}
+
+.loto[data-mode='fluide'] .ombre-carte__tete {
+  font-size: 0.75rem;
+}
+
+.loto[data-mode='fluide'] .ombre-carte__de,
+.loto[data-mode='fluide'] .ombre-carte__note {
+  display: none;
+}
+
+.loto[data-mode='fluide'] .ombre-carte__etat {
+  font-size: 0.7rem;
+}
+
+.loto[data-mode='fluide'] .ombre-grille {
+  gap: 2px;
+}
+
+/* Au téléphone, l'annonce se pose sur le carton de lettres (muet entre deux
+   manches), jamais sur la grille : la ligne gagnante reste visible. */
+.loto[data-mode='fluide'] .duel-verso {
+  position: fixed;
+  left: max(0.6rem, env(safe-area-inset-left));
+  right: max(0.6rem, env(safe-area-inset-right));
+  bottom: max(0.6rem, env(safe-area-inset-bottom));
+  z-index: 30;
+}
+
+.loto[data-mode='fluide'] .duel-clavier {
+  flex-shrink: 0;
+  padding-top: 0.35rem;
+}
+
+.loto[data-mode='fluide'] .duel-clavier__tete {
+  display: none;
+}
+
+.loto[data-mode='fluide'] .duel-resume {
+  display: none;
+}
+
+.loto[data-mode='fluide'] .touche {
+  flex: 1;
+}
+
+.loto[data-mode='fluide'] .touche--commande {
+  flex: 2.2;
+}
+
+.loto[data-mode='fluide'] .clavier__rang .touche--commande:last-child {
+  flex: 1.6;
+}
+
+.duel-clavier--retracte {
+  transform: translateY(-8px);
+  transition: transform 160ms ease;
+}
+
+@media (min-width: 640px) {
+  .loto[data-mode='fluide'] .duel-silhouette {
+    width: 11rem;
+  }
+
+  .loto[data-mode='fluide'] .ombre-carte__de {
+    display: inline;
+  }
+
+  .loto[data-mode='fluide'] .duel-clavier {
+    width: 100%;
+    max-width: 45rem;
+    margin-inline: auto;
+  }
+
+  .loto[data-mode='fluide'] .duel-grille {
+    width: 100%;
+    max-width: 52rem;
+    margin-inline: auto;
+  }
+
+  .loto[data-mode='fluide'] .duel-resume {
+    display: block;
+  }
+}
+
+/**
+ * Le paysage écrasé : le tableau et le carton de lettres se mettent côte à
+ * côte. Un téléphone couché offre 390 pixels de haut ; empilés, la grille
+ * tombait à trois pixels par case. On refuse l'empilement plutôt que de
+ * réduire.
+ */
+@media (orientation: landscape) and (max-height: 560px) {
+  .loto[data-mode='fluide'] .duel-corps {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.7rem;
+  }
+
+  .loto[data-mode='fluide'] .duel-grille {
+    flex: 1 1 46%;
+    min-width: 0;
+  }
+
+  .loto[data-mode='fluide'] .duel-clavier {
+    flex: 1 1 54%;
+    min-width: 0;
+    align-self: center;
+  }
+}
+
+.duel--attente {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+}
+
+.loto[data-mode='scene'] .duel--attente {
+  min-height: 0;
+}
+
+.duel-prepare {
+  font-size: 2rem;
+}
+
+/* --- La fin de partie : l'écran type, sur un carton --------------------- */
+
+.loto-voile {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+}
+
+.loto[data-mode='fluide'] .loto-voile {
+  position: fixed;
+  padding: 1rem;
+}
+
+.loto-voile::before {
+  content: '';
+  position: fixed;
+  inset: -1080px -1920px;
+  background: rgb(10 14 12 / 0.55);
+}
+
+.loto[data-mode='fluide'] .loto-voile::before {
+  inset: 0;
+}
+
+.fin-carton.arcade-fin {
+  --arcade-encre: var(--color-encre);
+  --arcade-fond: rgb(255 255 255 / 0.45);
+  --arcade-trait: #6a3a2e;
+  --arcade-accent: var(--color-place);
+  --arcade-fond-sur-accent: #fff7ef;
+  position: relative;
+  min-height: 0;
+  width: min(100%, 60rem);
+  padding: 1.6rem 1.8rem;
+  background: var(--tex-carton), var(--color-carton);
+  box-shadow: 4px 14px 28px rgb(0 0 0 / 0.45);
+  transform: rotate(-0.6deg);
+}
+
+.fin-carton .arcade-fin-verdict {
+  font-family: var(--font-reclame);
+  font-weight: 400;
+  color: #9e1d14;
+  letter-spacing: 0.01em;
+}
+
+.fin-carton .arcade-fin-chiffre {
+  font-family: var(--font-pochoir);
+  font-weight: 800;
+}
+
+.fin-carton .arcade-fin-lignes {
+  font-weight: 600;
+  opacity: 1;
+}
+
+.fin-carton__grille {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fin-carton__ligne {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.fin-carton__grille i {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid #6a3a2e;
+  font: 800 24px/1 var(--font-pochoir);
+  font-style: normal;
+  color: var(--color-encre);
+}
+
+.fin-carton__grille i[data-marque='right'] {
+  color: #fff;
+}
+
+.fin-carton__grille i[data-marque='right']::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  background: rgb(214 40 30 / 0.8);
+}
+
+.fin-carton__grille i[data-marque='moved']::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border: 4px solid var(--color-ailleurs);
+  border-radius: 50%;
+}
+
+.fin-carton__grille i[data-marque='none'] {
+  color: rgb(29 31 34 / 0.4);
+}
+
+.loto[data-mode='scene'] .fin-carton.arcade-fin {
+  width: 1100px;
+  font-size: 26px;
+}
+
+.loto[data-mode='scene'] .fin-carton .arcade-fin-verdict {
+  font-size: 84px;
+}
+
+.loto[data-mode='scene'] .fin-carton .arcade-fin-chiffre {
+  font-size: 120px;
+}
+
+.loto[data-mode='scene'] .fin-carton .arcade-fin-lignes {
+  font-size: 26px;
+}
+
+.loto[data-mode='scene'] .fin-carton .arcade-fin-action,
+.loto[data-mode='scene'] .fin-carton .arcade-fin-actions .arcade-lien {
+  min-height: 64px;
+  padding: 0 1.6rem;
+  font-size: 20px;
+}
+
+.loto[data-mode='scene'] .fin-carton .arcade-fin-pied {
+  font-size: 16px;
+}
+
+.loto[data-mode='scene'] .fin-carton__grille i {
+  width: 46px;
+  height: 46px;
+  font-size: 30px;
+}
+
+/* --- Le plein écran « Mot ! » -------------------------------------------- */
+
+/**
+ * La chorégraphie est entièrement réglée ici, par délais : `--attente` (la
+ * ligne gagnante finit de s'allumer), puis les temps de `moment.ts`. L'état
+ * de base de chaque élément est son état **final** ; les animations partent
+ * de l'état initial (`both`). Sans animation — mouvement réduit —, on voit
+ * donc directement l'état final.
+ *
+ * Rien ici ne capte un clic.
+ */
+.mot,
+.mot * {
+  pointer-events: none !important;
+}
+
+.mot {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  animation: mot-sortie 260ms ease calc(var(--attente) + var(--t-extinction)) forwards;
+}
+
+.loto[data-mode='fluide'] .mot {
+  position: fixed;
+}
+
+@keyframes mot-sortie {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fondu-entree {
+  from {
+    opacity: 0;
+  }
+}
+
+.mot-noir {
+  position: absolute;
+  inset: -1080px -1920px;
+  background: #07090a;
+  opacity: 0.86;
+  animation: fondu-entree 140ms linear var(--attente) both;
+}
+
+.mot[data-genre='perdu'] .mot-noir,
+.mot[data-genre='nul'] .mot-noir {
+  opacity: 0.6;
+  animation-duration: 260ms;
+}
+
+.mot-poursuite {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 1500px;
+  height: 1100px;
+  margin: -550px -750px;
+  background: radial-gradient(
+    ellipse 34% 40% at 50% 50%,
+    rgb(255 246 222 / 0.3),
+    rgb(255 246 222 / 0.08) 60%,
+    rgb(255 246 222 / 0) 72%
+  );
+  animation: fondu-entree 240ms ease calc(var(--attente) + var(--t-poursuite)) both;
+}
+
+.mot-boule {
+  position: absolute;
+  left: 50%;
+  top: 37%;
+  width: 520px;
+  height: 520px;
+  margin: -260px;
+}
+
+.mot-sphere {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #fff 0 4%,
+    #ffd6cf 12%,
+    #e9a2a0 34%,
+    #b5524c 78%,
+    #6e2a27 100%
+  );
+  box-shadow: 30px 50px 70px rgb(0 0 0 / 0.45);
+  animation: roule 620ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--attente) + var(--t-boule)) both;
+}
+
+[data-palier='bas'] .mot-sphere {
+  box-shadow: none;
+}
+
+@keyframes roule {
+  0% {
+    opacity: 0;
+    transform: translate(-1300px, 120px) rotate(-540deg) scale(0.5);
+  }
+  8% {
+    opacity: 1;
+  }
+  72% {
+    transform: translate(30px, 0) rotate(12deg) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mot-disque {
+  display: grid;
+  place-items: center;
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fffdf6, #efe7d3);
+  box-shadow: inset 0 -6px 16px rgb(0 0 0 / 0.12);
+}
+
+.mot-disque span {
+  font: 400 98px/1 var(--font-reclame);
+  color: var(--color-place);
+  text-shadow: 4px 4px 0 #2a1a10;
+  transform: rotate(-6deg);
+  white-space: nowrap;
+}
+
+.mot-legende {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 300px;
+  margin: 0;
+  text-align: center;
+  font: 400 72px/1 var(--font-reclame);
+  color: var(--color-opale);
+  text-shadow: 3px 3px 0 #000;
+  animation: fondu-entree 240ms ease calc(var(--attente) + var(--t-rangee)) both;
+}
+
+.mot-rangee {
+  position: absolute;
+  left: 50%;
+  top: 690px;
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 10px;
+  background: var(--color-vitre);
+  box-shadow:
+    0 0 0 8px #2a2521,
+    0 20px 40px rgb(0 0 0 / 0.6);
+  transform: translateX(-50%);
+  animation: fondu-entree 200ms ease calc(var(--attente) + var(--t-rangee)) both;
+}
+
+.mot[data-genre='perdu'] .mot-rangee,
+.mot[data-genre='nul'] .mot-rangee {
+  top: 420px;
+}
+
+.mot-rangee i {
+  --cote: min(170px, (1920px - 220px - (var(--n) - 1) * 14px) / var(--n));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: var(--cote);
+  height: var(--cote);
+  border-radius: 5px;
+  background: #2a2622;
+  font: 800 calc(var(--cote) * 0.82) / 1 var(--font-pochoir);
+  font-style: normal;
+  color: #3a0d08;
+}
+
+/* La lampe de chaque case, qui grésille à son tour. */
+.mot-rangee i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 42%, #ff9a7c, #f04a34 45%, #b9241a 100%);
+  box-shadow: 0 0 34px rgb(240 74 52 / 0.55);
+  animation: allume 300ms steps(1, end)
+    calc(var(--attente) + var(--t-rangee) + var(--i) * var(--pas-lettre)) both;
+}
+
+.mot[data-genre='perdu'] .mot-rangee i,
+.mot[data-genre='nul'] .mot-rangee i {
+  color: #2a2420;
+}
+
+.mot[data-genre='perdu'] .mot-rangee i::before,
+.mot[data-genre='nul'] .mot-rangee i::before {
+  background: radial-gradient(circle at 50% 45%, #fffaf0, #efe6cf 55%, #cdbf9f);
+  box-shadow: none;
+}
+
+[data-palier='bas'] .mot-rangee i::before {
+  box-shadow: none;
+}
+
+.mot-confettis {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.mot-confettis i {
+  position: absolute;
+  top: -40px;
+  animation-name: chute;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes chute {
+  from {
+    transform: translate(0, 0) rotate(0);
+  }
+  to {
+    transform: translate(var(--dx), 1180px) rotate(var(--rot));
+  }
+}
+
+/* En mouvement réduit : l'état final, immobile. */
+.mot[data-reduit],
+.mot[data-reduit] *,
+.mot[data-reduit] *::before {
+  animation: none !important;
+}
+
+/* Au téléphone, la même salle éteinte, à l'échelle de l'écran. */
+.loto[data-mode='fluide'] .mot-boule {
+  top: 34%;
+  width: min(70vw, 52vh);
+  height: min(70vw, 52vh);
+  margin: calc(min(70vw, 52vh) / -2);
+}
+
+.loto[data-mode='fluide'] .mot-disque span {
+  font-size: min(14vw, 10vh);
+}
+
+.loto[data-mode='fluide'] .mot-rangee {
+  top: auto;
+  bottom: 14vh;
+  gap: 5px;
+  padding: 8px;
+  box-shadow: 0 0 0 4px #2a2521;
+}
+
+.loto[data-mode='fluide'] .mot[data-genre='perdu'] .mot-rangee,
+.loto[data-mode='fluide'] .mot[data-genre='nul'] .mot-rangee {
+  top: 45%;
+  bottom: auto;
+}
+
+.loto[data-mode='fluide'] .mot-rangee i {
+  --cote: min(64px, (100vw - 40px - (var(--n) - 1) * 5px) / var(--n));
+}
+
+.loto[data-mode='fluide'] .mot-legende {
+  top: 30%;
+  font-size: min(11vw, 52px);
+}
+
+.loto[data-mode='fluide'] .mot-poursuite {
+  width: 160vw;
+  height: 120vh;
+  margin: -60vh -80vw;
+}
+
+/* À 390 px, la barre porte les deux réglettes, l'arcade, le son et le menu :
+   les noms se serrent pour que le menu reste entier. */
+@media (max-width: 430px) {
+  .loto[data-mode='fluide'] .duel-gauche .reglette__nom {
+    max-width: 3rem;
+    font-size: 0.78rem;
+  }
+
+  .loto[data-mode='fluide'] .duel-tete {
+    gap: 0.25rem;
+  }
+
+  .loto[data-mode='fluide'] .duel-gauche .reglette {
+    padding: 0.2rem 0.3rem;
+  }
+}
