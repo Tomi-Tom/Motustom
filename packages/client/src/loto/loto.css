@@ -2051,3 +2051,20 @@ html:not([data-palier='bas']) .salle-guirlande {
   height: 120vh;
   margin: -60vh -80vw;
 }
+
+/* À 390 px, la barre porte les deux réglettes, l'arcade, le son et le menu :
+   les noms se serrent pour que le menu reste entier. */
+@media (max-width: 430px) {
+  .loto[data-mode='fluide'] .duel-gauche .reglette__nom {
+    max-width: 3rem;
+    font-size: 0.78rem;
+  }
+
+  .loto[data-mode='fluide'] .duel-tete {
+    gap: 0.25rem;
+  }
+
+  .loto[data-mode='fluide'] .duel-gauche .reglette {
+    padding: 0.2rem 0.3rem;
+  }
+}
