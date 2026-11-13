@@ -77,3 +77,67 @@ describe('le tirage du mot (audit P1-2)', () => {
     for (const token of tokens) expect(token).toMatch(/^[0-9a-z]{24}$/);
   });
 });
+
+describe('la coupure réseau (audit P1-3)', () => {
+  /** Le ménage du serveur passe toutes les 5 s ; on le rejoue ici. */
+  function wait(mgr: RoomManager, ms: number): void {
+    for (let t = 0; t < ms; t += 5_000) {
+      vi.advanceTimersByTime(Math.min(5_000, ms - t));
+      mgr.sweep();
+    }
+  }
+
+  async function table(mgr: RoomManager) {
+    const { room, join } = mgr.createRoom('Tom', { clockSec: 0, length: 6 }, 'tom-1');
+    mgr.joinRoom(room.code, 'Margot', undefined, 'margot-1');
+    await mgr.start(room);
+    return { room, token: join.token };
+  }
+
+  it('une coupure d’une seconde : Tom reprend sa place, la partie continue, aucun forfait', async () => {
+    const mgr = new RoomManager();
+    const { room, token } = await table(mgr);
+    const pool = await pickableWords('fr', 6);
+    const first = room.game?.round.word[0];
+    const wrong = pool.find((word) => word[0] === first && word !== room.game?.round.word) ?? '';
+    expect(mgr.step(room, 0, { type: 'guess', word: wrong })).toBeNull();
+
+    mgr.disconnect('tom-1');
+    expect(mgr.roomView(room).players[0]?.connected).toBe(false);
+    wait(mgr, 1_000);
+
+    const back = mgr.joinRoom(room.code, 'Tom', token, 'tom-2');
+    expect(back).toMatchObject({ seat: 0 });
+    expect(mgr.roomView(room).players[0]).toMatchObject({ connected: true, disconnectedUntil: null });
+    expect(mgr.audience(room)).toContainEqual({ seat: 0, socketId: 'tom-2' });
+
+    // Bien au-delà du délai de grâce : rien ne doit tomber.
+    wait(mgr, 120_000);
+    expect(room.game?.over).toBe(false);
+    expect(room.status).toBe('playing');
+    // Sa grille l'attend, et il peut rejouer.
+    expect(mgr.gameView(room, 0)?.rows).toHaveLength(1);
+    expect(mgr.step(room, 0, { type: 'guess', word: room.game?.round.word ?? '' })).toBeNull();
+  });
+
+  it('sans reprise, le forfait tombe après le délai de grâce (R73), pas avant', async () => {
+    const mgr = new RoomManager();
+    const { room } = await table(mgr);
+    mgr.disconnect('tom-1');
+    wait(mgr, 55_000);
+    expect(room.game?.over).toBe(false);
+    wait(mgr, 10_000);
+    expect(room.game?.over).toBe(true);
+    expect(room.game?.champion).toBe(1);
+  });
+
+  it('la vieille connexion qui se ferme après la reprise ne rend pas Tom absent', async () => {
+    const mgr = new RoomManager();
+    const { room, token } = await table(mgr);
+    // La liaison est à moitié morte : le client revient avant que le serveur
+    // n'ait vu partir l'ancienne connexion.
+    mgr.joinRoom(room.code, 'Tom', token, 'tom-2');
+    mgr.disconnect('tom-1');
+    expect(mgr.roomView(room).players[0]?.connected).toBe(true);
+  });
+});

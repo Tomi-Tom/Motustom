@@ -2,7 +2,7 @@
 
 import type { JoinResult, RoomOptions } from '@motustom/engine';
 
-import { forgetToken, loadToken, saveName, saveToken } from './identity.js';
+import { forgetToken, loadName, loadToken, saveName, saveToken } from './identity.js';
 import { goHome, goToTable } from './router.js';
 import { RequestError, request } from './socket.js';
 import { useStore } from './store.js';
@@ -44,6 +44,19 @@ export async function joinTable(code: string, name: string): Promise<void> {
   saveToken(result.code, result.token);
   useStore.getState().setPlayerId(result.playerId);
   goToTable(result.code);
+}
+
+/**
+ * Reprend sa place après une coupure réseau (audit P1-3).
+ *
+ * Le socket se rouvre tout seul, mais le serveur ne sait pas qui il est : sans
+ * un nouveau `room:join` avec le jeton de siège, le joueur ne reçoit plus
+ * rien, son écran se fige, et il perd par forfait 60 s plus tard. Sans jeton
+ * sur cette machine, il n'y a rien à reprendre.
+ */
+export async function resumeSeat(code: string): Promise<void> {
+  if (loadToken(code.toUpperCase()) === undefined) return;
+  await joinTable(code, loadName());
 }
 
 /**

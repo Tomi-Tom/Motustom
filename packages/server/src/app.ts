@@ -33,6 +33,9 @@ export function createMotustomServer(): HttpServer {
   const io = new IOServer<ClientToServerEvents, ServerToClientEvents>(http, {
     path: SOCKET_PATH,
     cors: { origin: true },
+    // Une liaison morte sans fermeture se voit en 20 s au plus, au lieu de 45.
+    pingInterval: 10_000,
+    pingTimeout: 10_000,
   });
 
   const wired = wireGame(io as unknown as MinimalIO);

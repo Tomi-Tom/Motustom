@@ -11,7 +11,7 @@ import { useEffect, type JSX } from 'react';
 
 import type { SyncPayload } from '@motustom/engine';
 
-import { joinTable } from './lib/actions.js';
+import { joinTable, resumeSeat } from './lib/actions.js';
 import { emitGameEvents } from './lib/events.js';
 import { loadName, loadToken } from './lib/identity.js';
 import { useRoute } from './lib/router.js';
@@ -40,7 +40,14 @@ export default function App(): JSX.Element {
     const onNotice = (payload: { message: string; tone: 'info' | 'error' }): void => {
       store.pushNotice(payload.message, payload.tone);
     };
-    const onConnect = (): void => store.setConnected(true);
+    const onConnect = (): void => {
+      // Une reconnexion alors qu'on est déjà à une table : on y reprend sa
+      // place avec le jeton. Le premier `connect` (table encore vide) est
+      // traité plus bas, par la reprise au chargement d'un lien.
+      const table = useStore.getState().room;
+      store.setConnected(true);
+      if (table !== null) void resumeSeat(table.code);
+    };
     const onDisconnect = (): void => store.setConnected(false);
 
     socket.on('sync', onSync);

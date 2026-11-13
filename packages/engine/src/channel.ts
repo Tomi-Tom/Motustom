@@ -55,6 +55,29 @@ export interface SocketLike {
 export const ACK_TIMEOUT_MS = 8_000;
 
 /**
+ * Intervalle entre deux battements de cœur (`ping`).
+ *
+ * Un Wi-Fi qui tombe ou un téléphone qui se met en veille ne ferment pas la
+ * connexion TCP : le navigateur peut mettre plusieurs dizaines de secondes à
+ * le remarquer, pendant lesquelles l'écran reste figé sans rien dire. Un
+ * battement applicatif rend la coupure visible en quelques secondes, et la
+ * reconnexion (qui reprend la place par le jeton) suit aussitôt.
+ */
+export const HEARTBEAT_MS = 3_000;
+
+/** Un battement sans réponse au bout de ce délai vaut coupure. */
+export const HEARTBEAT_TIMEOUT_MS = 6_000;
+
+/**
+ * Silence au-delà duquel le **serveur** tient un client pour parti.
+ *
+ * Trois battements manqués et un peu de marge. Le serveur ne surveille
+ * qu'un client qui a déjà battu au moins une fois : un client plus ancien,
+ * muet, n'est jamais coupé pour son silence.
+ */
+export const SERVER_SILENCE_MS = 10_000;
+
+/**
  * Attente entre deux tentatives de reconnexion.
  *
  * On double à chaque échec, jusqu'à un plafond : une coupure d'une heure ne
@@ -72,6 +95,12 @@ interface Pending {
 
 type Listener = (payload: never) => void;
 
+/** Réglages du canal. */
+export interface ChannelOptions {
+  /** Battement de cœur (`ping`), actif par défaut ; les tests peuvent l'éteindre. */
+  heartbeat?: boolean;
+}
+
 export class Channel {
   private socket: SocketLike | null = null;
   private nextId = 1;
@@ -80,6 +109,8 @@ export class Channel {
   private retryMs = RETRY_MIN_MS;
   private retryTimer: TimerHandle | null = null;
   private stopped = false;
+  private readonly heartbeat: boolean;
+  private heartbeatTimer: TimerHandle | null = null;
 
   /** Vrai entre l'ouverture effective et la coupure. */
   connected = false;
@@ -87,7 +118,9 @@ export class Channel {
   constructor(
     private readonly open: () => SocketLike,
     private readonly timers: Timers = hostTimers,
+    options: ChannelOptions = {},
   ) {
+    this.heartbeat = options.heartbeat ?? true;
     this.connectSocket();
   }
 
@@ -146,6 +179,7 @@ export class Channel {
    */
   disconnect(): void {
     this.stopped = true;
+    this.stopHeartbeat();
     if (this.retryTimer !== null) this.timers.clear(this.retryTimer);
     this.retryTimer = null;
     this.socket?.close();
@@ -178,28 +212,89 @@ export class Channel {
     this.socket = socket;
 
     socket.onopen = () => {
+      if (this.socket !== socket) return;
       this.connected = true;
       this.retryMs = RETRY_MIN_MS;
+      this.startHeartbeat();
       this.emit('connect');
     };
 
     socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
       this.receive(event.data);
     };
 
     socket.onclose = () => {
-      const wasConnected = this.connected;
-      this.connected = false;
-      this.socket = null;
-      // Ce qui était en vol décrit une réponse qui n'arrivera jamais.
-      this.abortPending('Connexion perdue');
-      if (wasConnected) this.emit('disconnect');
-      this.scheduleRetry();
+      // Un socket déjà abandonné par le battement peut finir par se fermer :
+      // il ne doit plus rien décider.
+      if (this.socket !== socket) return;
+      this.handleClose();
     };
 
     socket.onerror = () => {
       // Rien à faire : la fermeture suit, et c'est elle qui décide.
     };
+  }
+
+  /** Bascule en coupé, que la coupure vienne du navigateur ou du battement. */
+  private handleClose(): void {
+    const wasConnected = this.connected;
+    this.connected = false;
+    this.socket = null;
+    this.stopHeartbeat();
+    // Ce qui était en vol décrit une réponse qui n'arrivera jamais.
+    this.abortPending('Connexion perdue');
+    if (wasConnected) this.emit('disconnect');
+    this.scheduleRetry();
+  }
+
+  // ── battement de cœur ──────────────────────────────────────────────────
+
+  private startHeartbeat(): void {
+    if (!this.heartbeat) return;
+    this.stopHeartbeat();
+    this.heartbeatTimer = this.timers.set(() => {
+      this.beat();
+    }, HEARTBEAT_MS);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer !== null) this.timers.clear(this.heartbeatTimer);
+    this.heartbeatTimer = null;
+  }
+
+  /**
+   * Un battement : un `ping` qui attend son accusé.
+   *
+   * **Toute** réponse prouve que la liaison tient, y compris un refus. Un
+   * serveur plus ancien que le client — l'ancien Worker, tant qu'il n'est
+   * pas redéployé — répond « Demande inconnue » : c'est une réponse, et la
+   * table doit rester en place. Seul le silence vaut coupure.
+   */
+  private beat(): void {
+    const socket = this.socket;
+    this.heartbeatTimer = null;
+    if (socket === null || !this.connected) return;
+
+    const id = this.nextId;
+    this.nextId += 1;
+    const timer = this.timers.set(() => {
+      this.pending.delete(id);
+      if (this.socket !== socket) return;
+      // Le navigateur n'a rien vu : on fait comme s'il avait vu.
+      try {
+        socket.close();
+      } catch {
+        /* déjà fermé */
+      }
+      this.handleClose();
+    }, HEARTBEAT_TIMEOUT_MS);
+
+    const alive = (): void => {
+      if (this.socket === socket) this.startHeartbeat();
+    };
+    this.pending.set(id, { resolve: alive as (value: never) => void, reject: alive, timer });
+    socket.send(encodeFrame({ t: 'req', id, e: 'ping', d: {} }));
   }
 
   private scheduleRetry(): void {
