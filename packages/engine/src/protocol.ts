@@ -137,6 +137,8 @@ export interface ClientToServerEvents {
   'room:start': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   'room:rematch': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   'room:leave': (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
+  /** Battement de cœur du canal natif : l'accusé seul compte. */
+  ping: (payload: Record<string, never>, ack: (result: Ack<null>) => void) => void;
   /** Proposer un mot. Le serveur normalise, valide et marque (R120). */
   'game:guess': (payload: { word: string }, ack: (result: Ack<null>) => void) => void;
 }

@@ -67,6 +67,12 @@ export function wireGame(io: MinimalIO): Wired {
   mgr.onBroadcast((room, events) => push(room, events));
 
   io.on('connection', (socket) => {
+    // Le battement de cœur du canal natif : un accusé, rien d'autre. C'est sa
+    // réponse qui prouve au client que la liaison tient (voir `Channel`).
+    socket.on('ping', (_payload, ack) => {
+      ack({ ok: true, data: null });
+    });
+
     socket.on('room:create', (payload, ack) => {
       const name = typeof payload?.name === 'string' ? payload.name : '';
       const { room, join } = mgr.createRoom(name, payload?.options, socket.id);
