@@ -30,6 +30,10 @@ import {
   sanitizeLevel,
   startNextRound,
   thinkDelay,
+  revealMs,
+  riposteDeadline,
+  roundBreakMs,
+  roundClockMs,
   viewFor,
   warmUp,
   acceptedWords,
@@ -51,16 +55,12 @@ import {
   type Rng,
 } from '@motustom/engine';
 
-/** Pause entre deux manches, le temps de lire le mot révélé. */
 /*
- * Le noir de studio — geste 8.
- *
- * Quatre secondes et demie entre deux manches, c'était le temps qu'il faut
- * pour aller voir ailleurs. Deux secondes suffisent à lire le mot au pied de
- * la grille (geste 6) et à laisser le noir tomber avant que les volets ne
- * repartent.
+ * Le tempo vit dans le moteur (`engine/src/pacing.ts`), que l'écran lit
+ * aussi : la pause entre deux manches (3 s après la révélation de la
+ * dernière ligne), la révélation rendue au chrono, le chrono selon la
+ * longueur et le délai de riposte.
  */
-const BETWEEN_ROUNDS_MS = 2000;
 
 /** Codes de table : quatre lettres, sans I ni O qui se confondent avec 1 et 0. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -315,16 +315,22 @@ export class RoomManager {
     if (game === null) return;
 
     const now = Date.now();
-    const limit = room.options.clockSec * 1000;
+    // 90 s pour 6 lettres, 120 s pour 9 au réglage par défaut (R67).
+    const limit = roundClockMs(room.options.clockSec, game.round.length);
     for (let seat = 0; seat < PLAYERS; seat += 1) {
       this.clearTimer(room, seat);
-      room.deadlines[seat] = limit > 0 ? now + limit : null;
-      if (limit > 0) {
-        room.timers[seat] = setTimeout(() => this.fireTimeout(room, seat), limit);
-      }
+      room.deadlines[seat] = null;
+      if (limit > 0) this.armTimer(room, seat, now + limit);
     }
     this.scheduleBot(room);
     this.broadcast(room, events);
+  }
+
+  /** Fixe l'échéance d'un siège et la minuterie qui la fera tomber. */
+  private armTimer(room: Room, seat: number, deadline: number): void {
+    this.clearTimer(room, seat);
+    room.deadlines[seat] = deadline;
+    room.timers[seat] = setTimeout(() => this.fireTimeout(room, seat), Math.max(0, deadline - Date.now()));
   }
 
   private clearTimer(room: Room, seat: number): void {
@@ -359,7 +365,25 @@ export class RoomManager {
     try {
       const { state, events } = applyAction(game, action, { accepted: room.accepted, actor: seat });
       room.game = state;
-      room.touchedAt = Date.now();
+      const now = Date.now();
+      room.touchedAt = now;
+
+      // La révélation n'est pas du temps de réflexion : elle est rendue au
+      // chrono de celui qui vient de jouer (R67).
+      const deadline = room.deadlines[seat];
+      if (action.type === 'guess' && deadline !== null && deadline !== undefined) {
+        this.armTimer(room, seat, deadline + revealMs(state.round.length));
+      }
+
+      // La riposte a son propre délai : 20 s au plus, 30 s sans chrono
+      // (R41, R71). Sans lui, celui qui avait trouvé attendait tout le reste
+      // du chrono adverse, et pour toujours sans chrono.
+      const opened = events.find((event) => event.type === 'riposte-opened');
+      if (opened?.type === 'riposte-opened') {
+        const left = room.deadlines[opened.seat];
+        const remaining = left === null || left === undefined ? null : left - now;
+        this.armTimer(room, opened.seat, riposteDeadline(now, remaining));
+      }
 
       // Un joueur qui a fini n'use plus son temps (R67).
       for (let index = 0; index < PLAYERS; index += 1) {
@@ -378,7 +402,7 @@ export class RoomManager {
           // La manche suivante part toute seule, après le temps de lire le mot.
           room.roundTimer = setTimeout(() => {
             void this.nextRound(room);
-          }, BETWEEN_ROUNDS_MS);
+          }, roundBreakMs(state.round.length));
         }
       } else {
         // Le robot garde son rendez-vous : un essai de l'humain ne relance
