@@ -22,39 +22,30 @@ describe('l’accueil renvoie vers l’arcade avec le bon identifiant', () => {
     expect(lien).toHaveAttribute('href', expect.stringContaining('TBP-007'));
   });
 
-  it('replie les réglages derrière un résumé, et colle le bouton d’action en bas', () => {
+  it('ouvre une table d’un gros bouton rouge, collé au bas de l’écran au téléphone', () => {
     render(<Home initialCode="" />);
-    const resume = screen.getByText('Régler la table');
-    expect(resume.closest('details')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /ouvrir la table/i })).toHaveClass('accueil__action');
-  });
-  /**
-   * Le `<details>` fermé garde son contenu masqué quelle que soit la valeur de
-   * `display` qu'on lui donne : le navigateur masque l'intérieur par son
-   * propre `::details-content`, que `display: contents` sur le `<details>`
-   * n'atteint pas. Or la feuille efface aussi le résumé au-dessus de 640 px —
-   * donc, sans état initial, les réglages sont à la fois invisibles et
-   * inatteignables sur un écran large : plus de langue, plus de longueur,
-   * plus de règles de maison.
-   */
-  it('déplie les réglages d’emblée sur un écran large, où le résumé est effacé', () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('640'),
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    }));
-    render(<Home initialCode="" />);
-    expect(screen.getByText('Régler la table').closest('details')).toHaveAttribute('open');
-    vi.unstubAllGlobals();
+    expect(screen.getByRole('button', { name: /ouvrir une table/i })).toHaveClass('champignon', 'accueil__action');
   });
 
-  it('les laisse repliés au téléphone, où le résumé sert de poignée', () => {
+  it('dit le programme de la soirée, et ouvre les règles en fenêtre', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
     render(<Home initialCode="" />);
-    expect(screen.getByText('Régler la table').closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText(/six lettres, six essais/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Les règles de la table' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Régler la table' }));
+    expect(screen.getByRole('region', { name: 'Les règles de la table' })).toBeInTheDocument();
+  });
+
+  it('choisit la langue sur les cartons, un seul à la fois', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    render(<Home initialCode="" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Deutsch' }));
+    expect(screen.getByRole('button', { name: 'Deutsch' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Français' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('rejoint la table de l’invitation par le gros bouton', () => {
+    render(<Home initialCode="KRTB" />);
+    expect(screen.getByRole('button', { name: /rejoindre la table KRTB/i })).toBeInTheDocument();
   });
 });

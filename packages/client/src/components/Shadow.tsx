@@ -5,18 +5,19 @@
  * y lit tout ce qui compte — combien d'essais il a brûlés, combien de lettres il
  * a placées, s'il est sur le point de trouver — et rien de ce qui se copie.
  *
- * La taille réduite fait partie du message : personne n'essaie de lire des
- * cases de huit pixels, donc personne ne cherche à y trouver un mot.
+ * Ce sont des jetons posés sur un carton de loto : un carré rouge, un anneau
+ * jaune cerné d'encre, un trait. Assez grands pour se lire d'un coup d'œil,
+ * sans une seule lettre à copier.
  */
 
-import { useEffect, useRef, type JSX } from 'react';
+import { useEffect, useRef, type CSSProperties, type JSX } from 'react';
 
 import type { Mark } from '@motustom/engine';
 
 const MARK_CLASS: Record<Mark, string> = {
   right: 'ombre ombre--place',
   moved: 'ombre ombre--ailleurs',
-  none: 'ombre',
+  none: 'ombre ombre--absente',
 };
 
 export interface ShadowProps {
@@ -53,7 +54,13 @@ function ShadowTiles({
        serré dans la colonne étroite du téléphone. */
     <div
       className="ombre-grille grid"
-      style={{ gridTemplateColumns: `repeat(${String(length)}, minmax(0, 1fr))` }}
+      style={
+        {
+          gridTemplateColumns: `repeat(${String(length)}, minmax(0, 1fr))`,
+          '--colonnes': length,
+          '--lignes': tries,
+        } as CSSProperties
+      }
       aria-hidden="true"
     >
       {Array.from({ length: tries }, (_, row) =>
@@ -62,7 +69,7 @@ function ShadowTiles({
           return (
             <div
               key={`${String(row)}-${String(at)}`}
-              className={mark === undefined ? 'ombre opacity-40' : MARK_CLASS[mark]}
+              className={mark === undefined ? 'ombre ombre--vide' : MARK_CLASS[mark]}
             />
           );
         }),
@@ -82,17 +89,21 @@ export function Shadow({ length, tries, rows, name, status, onBattement }: Shado
   }, [rows, onBattement]);
 
   return (
-    <section className="carte ombre-carte flex flex-col gap-2 self-start" aria-label={`Grille de ${name}`}>
-      <header className="flex items-baseline justify-between gap-2">
-        <h2 className="truncate text-sm font-bold">{name}</h2>
-        <span className="tnum text-xs text-(--color-craie-pale)">
+    <section className="ombre-carte carton-papier flex flex-col" aria-label={`Grille de ${name}`}>
+      <header className="ombre-carte__tete flex items-baseline justify-between gap-2">
+        <h2 className="feutre truncate">
+          <span className="ombre-carte__de">Carton de </span>
+          {name}
+        </h2>
+        <span className="tnum">
           {rows.length} / {tries}
         </span>
       </header>
 
       <ShadowTiles length={length} tries={tries} rows={rows} />
 
-      <p className="text-xs leading-snug text-(--color-craie-pale)">{status}</p>
+      <p className="ombre-carte__note">Ses jetons, pas ses lettres.</p>
+      <p className="ombre-carte__etat leading-snug">{status}</p>
     </section>
   );
 }

@@ -26,7 +26,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
-import type { RoomView } from '@motustom/engine';
+import type { GameView, RoomView } from '@motustom/engine';
 import { BoutonSon, EcranFin, LienArcade } from '@tombp/arcade';
 
 import { AmpoulesScore } from '../components/AmpoulesScore.js';
@@ -40,9 +40,14 @@ import { useCountdown } from '../lib/clock.js';
 import { myStatus } from '../lib/duelStatus.js';
 import { onGameEvent } from '../lib/events.js';
 import { presenceLabel } from '../lib/presence.js';
+import { useQualite } from '../lib/qualite/index.js';
 import { recapLines, type RoundRecap } from '../lib/recap.js';
 import { battement, riposteOuverte } from '../audio/bruitages.js';
 import { nameAtSeat, useStore } from '../lib/store.js';
+import { ChoixRendu } from '../loto/ChoixRendu.js';
+import { dureeRevelation } from '../loto/moment.js';
+import { MotPleinEcran, type Moment } from '../loto/MotPleinEcran.js';
+import { geste } from '../loto/salle.js';
 
 export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Element {
   const game = useStore((state) => state.game);
@@ -53,9 +58,31 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const backspace = useStore((state) => state.backspace);
   const setDraft = useStore((state) => state.setDraft);
   const clockOffset = useStore((state) => state.clockOffset);
+  const { palier, mouvement } = useQualite();
+  const reduit = mouvement === 'reduit';
 
   const other = 1 - seat;
-  const length = game?.round.length ?? 6;
+
+  /**
+   * Le plein écran « Mot ! », et la manche qu'il retient.
+   *
+   * Le serveur enchaîne la manche suivante deux secondes après la fin de
+   * celle-ci, sans savoir ce que l'écran raconte. Tant que le spectacle n'est
+   * pas fini, on continue donc d'afficher la manche qu'il conclut : la grille
+   * reste celle du mot trouvé, le clavier reste muet, et la nouvelle manche
+   * apparaît d'un coup à la fin. Le débord est court (voir `loto/moment.ts`),
+   * et le même pour les deux joueurs.
+   */
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const cleMoment = useRef(0);
+  const gele = useRef<GameView | null>(game);
+  if (game !== null && (moment === null || game.round.index === moment.manche)) gele.current = game;
+  const affiche = moment !== null && game !== null && game.round.index !== moment.manche ? gele.current : game;
+  const retenue = affiche !== game;
+  const retenueRef = useRef(retenue);
+  retenueRef.current = retenue;
+
+  const length = affiche?.round.length ?? 6;
 
   /**
    * La ligne de départ : première lettre imposée et lettres reportées.
@@ -77,6 +104,10 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
       if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return;
+      if (target instanceof HTMLSelectElement) return;
+      // Pendant que le spectacle retient la manche suivante, on ne tape pas à
+      // l'aveugle dans une grille qu'on ne voit pas encore.
+      if (retenueRef.current) return;
 
       if (event.key === 'Enter') {
         event.preventDefault();
@@ -88,7 +119,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
         backspace();
         return;
       }
-      if (/^[a-zA-Zà-üÀ-Ü]$/.test(event.key)) {
+      if (/^[a-zA-Zà-üÀ-Üß]$/.test(event.key)) {
         event.preventDefault();
         type(event.key);
       }
@@ -102,10 +133,9 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   // celui qu'il vise réagit.
   useEffect(() => {
     return onGameEvent((event) => {
-      if (event.type === 'riposte-opened' && event.seat === seat) {
-        useStore.getState().pushNotice('Riposte : il vous reste un seul essai pour égaliser.', 'error');
-        riposteOuverte();
-      }
+      // La barre de riposte du tableau le dit déjà : un avis par-dessus
+      // cachait la barre et le chrono, la seule chose qui compte à ce moment.
+      if (event.type === 'riposte-opened' && event.seat === seat) riposteOuverte();
     });
   }, [seat]);
 
@@ -115,10 +145,15 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
    * garde pas d'historique. On le reconstitue depuis le bus d'évènements —
    * combien de fois j'ai proposé un mot, si j'ai fini par le trouver — et il
    * alimente le récapitulatif de l'écran de fin.
+   *
+   * Le même bus déclenche le plein écran : « Mot ! » quand c'est moi qui
+   * trouve, la version calme quand la manche se ferme sans que j'aie trouvé.
    */
   const [historique, setHistorique] = useState<RoundRecap[]>([]);
   const essais = useRef(0);
   const trouveEn = useRef<number | null>(null);
+  /** La dernière ligne que j'ai jouée : la version calme attend qu'elle finisse de s'allumer. */
+  const derniereLigne = useRef<{ quand: number; duree: number }>({ quand: 0, duree: 0 });
 
   useEffect(() => {
     return onGameEvent((event) => {
@@ -129,19 +164,51 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
       }
       if (event.type === 'guessed' && event.seat === seat) {
         essais.current += 1;
-        if (event.solved) trouveEn.current = essais.current;
+        derniereLigne.current = { quand: Date.now(), duree: dureeRevelation(event.marks, event.solved) };
+        if (event.solved) {
+          trouveEn.current = essais.current;
+          cleMoment.current += 1;
+          setMoment({
+            genre: 'gagne',
+            mot: event.word,
+            attente: dureeRevelation(event.marks, true),
+            cle: cleMoment.current,
+            manche: useStore.getState().game?.round.index ?? 0,
+          });
+        }
         return;
       }
       if (event.type === 'round-over') {
         const solvedIn = trouveEn.current;
         setHistorique((passe) => [...passe, { word: event.word, winner: event.winner, mySolvedIn: solvedIn }]);
+        if (solvedIn === null) {
+          const recente = Date.now() - derniereLigne.current.quand < 200;
+          cleMoment.current += 1;
+          setMoment({
+            genre: 'perdu',
+            mot: event.word,
+            attente: recente ? derniereLigne.current.duree : 150,
+            cle: cleMoment.current,
+            manche: event.index,
+          });
+        }
       }
     });
   }, [seat]);
 
-  const deadline = room.deadlines[seat] ?? null;
+  // Le tirage : à chaque manche affichée, le boulier tourne et sort la
+  // première lettre. Rien ne l'attend : elle est déjà dans la grille.
+  const mancheAffichee = affiche?.round.index ?? 0;
+  const premiere = affiche?.round.firstLetter ?? null;
+  useEffect(() => {
+    if (mancheAffichee === 0) return;
+    geste({ type: 'tirage', lettre: premiere, cle: mancheAffichee });
+  }, [mancheAffichee, premiere]);
+  useEffect(() => () => geste({ type: 'range' }), []);
+
+  const deadline = retenue ? null : (room.deadlines[seat] ?? null);
   const remaining = useCountdown(deadline, clockOffset);
-  const otherRemaining = useCountdown(room.deadlines[other] ?? null, clockOffset);
+  const otherRemaining = useCountdown(retenue ? null : (room.deadlines[other] ?? null), clockOffset);
 
   // La présence de l'adversaire : le serveur la calcule et la diffuse à
   // chaque `sync` (`rooms.ts:roomView`), et aucun écran ne la lisait — un
@@ -154,156 +221,178 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const presence =
     otherPlayer === undefined ? null : presenceLabel(otherPlayer.name, otherPlayer.connected, otherPresenceMs);
 
-  if (game === null) {
+  if (affiche === null) {
     return (
-      <div className="plateau grid min-h-full place-items-center">
-        <p className="text-sm text-(--color-craie-pale)">La partie se prépare…</p>
+      <div className="duel duel--attente">
+        <p className="duel-prepare feutre">Le boulier tourne…</p>
       </div>
     );
   }
 
-  const roundOver = game.round.phase === 'over';
+  const g = affiche;
+  const roundOver = g.round.phase === 'over';
   /** Le verso de fin de manche : il n'apparaît pas quand c'est la partie qui finit. */
-  const afficheLeVerso = roundOver && !game.over;
-  const myScore = game.scores[seat] ?? 0;
-  const otherScore = game.scores[other] ?? 0;
-  const my = myStatus(game, seat);
+  const afficheLeVerso = roundOver && !g.over;
+  const myScore = g.scores[seat] ?? 0;
+  const otherScore = g.scores[other] ?? 0;
+  const my = myStatus(g, seat);
+  const peutJouer = g.canGuess && !retenue;
 
   /** Où j'en suis : le nombre d'essais, ou la raison pour laquelle je n'en ai plus. */
-  const etat = game.canGuess
+  const etat = g.canGuess
     ? my.riposte
       ? 'Riposte : il vous reste un seul essai pour égaliser.'
-      : `${String(my.triesLeft)} essais restants`
-    : game.solved[seat] === true
+      : `${String(my.triesLeft)} essai${my.triesLeft > 1 ? 's' : ''} restant${my.triesLeft > 1 ? 's' : ''}`
+    : g.solved[seat] === true
       ? 'Vous avez trouvé.'
-      : game.outOfTime[seat] === true
+      : g.outOfTime[seat] === true
         ? 'Votre temps est écoulé.'
         : roundOver
           ? 'Manche terminée.'
           : 'Plus d’essai pour cette manche.';
 
+  /** Le même état, en deux mots, pour la boîte du tableau. */
+  const etatCourt = g.canGuess
+    ? my.riposte
+      ? 'riposte'
+      : `${String(my.triesLeft)} essai${my.triesLeft > 1 ? 's' : ''}`
+    : g.solved[seat] === true
+      ? 'trouvé'
+      : g.outOfTime[seat] === true
+        ? 'temps fini'
+        : 'terminé';
+
   /** Ce que fait l'adversaire, dit en une phrase plutôt qu'en icônes. */
   const shadowStatus = ((): string => {
-    if (game.solved[other] === true) return 'A trouvé le mot.';
-    if (game.outOfTime[other] === true) return 'Temps écoulé.';
-    if ((game.triesLeft[other] ?? 0) === 0) return 'Plus d’essai.';
-    if (game.round.phase === 'riposte' && game.round.firstSolver === seat) {
+    if (g.solved[other] === true) return 'A trouvé le mot.';
+    if (g.outOfTime[other] === true) return 'Temps écoulé.';
+    if ((g.triesLeft[other] ?? 0) === 0) return 'Plus d’essai.';
+    if (g.round.phase === 'riposte' && g.round.firstSolver === seat) {
       return 'Dernier essai pour égaliser.';
     }
-    return `${String(game.triesLeft[other] ?? 0)} essais restants${
+    const reste = g.triesLeft[other] ?? 0;
+    return `${String(reste)} essai${reste > 1 ? 's' : ''} restant${reste > 1 ? 's' : ''}${
       otherRemaining === null ? '' : ` · ${formatClock(otherRemaining)}`
     }`;
   })();
 
-  return (
-    <div className="plateau flex h-[100dvh] min-h-full flex-col overflow-hidden">
-      <main className="marge-cotes marge-haute relative z-10 mx-auto flex min-h-0 w-[min(64rem,100%)] flex-1 flex-col gap-2 sm:gap-3">
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <AmpoulesScore myScore={myScore} otherScore={otherScore} needed={game.needed} />
-            <span className="text-[11px] text-(--color-craie-pale)">
-              manche {game.round.index} · au meilleur des {game.options.rounds}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {remaining !== null && (
-              <span
-                className="tnum rounded-md px-2.5 py-1 text-sm font-bold"
-                style={{
-                  background: remaining <= 15000 ? 'var(--color-place)' : 'var(--color-case)',
-                  color: '#fff',
-                }}
-              >
-                {formatClock(remaining)}
-              </span>
-            )}
-            <LienArcade id="TBP-007" />
-            <BoutonSon />
-            <MenuPartie />
-          </div>
-        </header>
+  const finDePartie = g.over && moment === null;
+  /**
+   * Une partie qui finit sans que personne ait atteint le score : c'est un
+   * forfait (abandon, ou absence au-delà de la minute de grâce). « VOUS
+   * GAGNEZ 0 – 0 » sans raison laissait croire à une erreur.
+   */
+  const forfait =
+    g.over && g.champion !== null && (g.scores[g.champion] ?? 0) < g.needed
+      ? g.champion === seat
+        ? `Par forfait de ${nameAtSeat(room, other)}.`
+        : 'Par forfait : vous avez quitté la table.'
+      : null;
 
-        {/* Le corps : la grille et le clavier. En portrait ils s'empilent, en
-            paysage écrasé ils se mettent côte à côte — voir `.duel-corps`. */}
-        <div className="duel-corps flex min-h-0 flex-1 flex-col gap-2 sm:gap-3">
-        {/* La bande souple : elle prend toute la hauteur que l'en-tête et le
-            clavier laissent, et la grille s'y ajuste. La silhouette est calée
-            en haut — étirée sur la hauteur de la grille, elle devenait une
-            grande carte vide qui attirait l'œil pour ne rien montrer. */}
-        <div className="duel-grille flex min-h-0 flex-1 gap-3">
-          <div className="relative flex min-h-0 flex-1 flex-col gap-2">
+  return (
+    <div className={`duel${my.riposte ? ' duel--riposte' : ''}`}>
+      <header className="duel-tete">
+        <div className="duel-gauche">
+          <AmpoulesScore
+            myScore={myScore}
+            otherScore={otherScore}
+            needed={g.needed}
+            myName={nameAtSeat(room, seat)}
+            otherName={nameAtSeat(room, other)}
+          />
+        </div>
+        <div className="barre-salle duel-barre">
+          <LienArcade id="TBP-007" />
+          <span className="barre-salle__vide" />
+          <ChoixRendu />
+          <BoutonSon />
+          <MenuPartie />
+        </div>
+      </header>
+
+      {/* Le corps : le tableau et les cartons. En portrait ils s'empilent, en
+          paysage écrasé ils se mettent côte à côte — voir `.duel-corps`. */}
+      <div className="duel-corps">
+        <div className="duel-grille">
+          <section className="tableau duel-tableau" aria-label="Le tableau">
+            <div className="tableau__tete">
+              <div
+                className={`tableau__boite tableau__chrono${remaining !== null && remaining <= 15000 ? ' tableau__chrono--urgent' : ''}`}
+                role="timer"
+                aria-label="Temps restant"
+              >
+                <small>temps</small>
+                <b className="chiffres-ambre tnum">{remaining === null ? '—' : formatAmbre(remaining)}</b>
+              </div>
+              <div className="tableau__titre" aria-hidden="true">
+                Motustom
+              </div>
+              <div className="tableau__boite">
+                <small>
+                  Manche {g.round.index}
+                  <span className="tableau__sur"> · sur {g.options.rounds}</span>
+                </small>
+                <b>{etatCourt}</b>
+              </div>
+            </div>
             <BarreRiposte active={my.riposte} />
-            <div className="grille-zone flex-1">
+            <div className="tableau__vitre grille-zone">
               <Grid
                 length={length}
-                tries={game.options.tries}
-                rows={game.rows}
-                draft={draft}
-                carry={game.carry}
-                active={game.canGuess}
+                tries={g.options.tries}
+                rows={g.rows}
+                draft={retenue ? '' : draft}
+                carry={g.carry}
+                active={peutJouer}
                 flipRow={flipRow}
                 shake={shake}
+                premiere={g.round.firstLetter}
+                reduit={reduit}
               />
             </div>
+            {/* Tant que la manche court, la ligne d'état vit au pied du
+                tableau. Dès qu'elle s'achève, l'annonce du verso la dit une
+                seule fois : garder les deux, c'était les superposer. */}
+            {!afficheLeVerso && <p className="duel-etat">{etat}</p>}
+            <span className="tableau__rivets" aria-hidden="true" />
+          </section>
 
-            {/* Tant que la manche court, la ligne d'état vit au pied de la
-                grille. Dès qu'elle s'achève, l'annonce du verso prend cette
-                place exacte — `position: absolute`, calée en bas de la même
-                colonne : garder les deux, c'était les superposer, et rendre
-                illisible la phrase qui dit pourquoi l'on s'est arrêté. Elle
-                déménage donc dans l'annonce, qui la dit une seule fois. */}
-            {!afficheLeVerso && (
-              <p className="shrink-0 text-center text-xs text-(--color-craie-pale)">{etat}</p>
+          {/* La fin d'une manche est le seul moment d'apprentissage du jeu —
+              celui où l'on découvre le mot en regardant ce qu'on a essayé.
+              L'annonce est un carton posé à côté du tableau, jamais dessus. */}
+          <AnimatePresence>
+            {afficheLeVerso && (
+              <motion.div
+                role="status"
+                aria-live="assertive"
+                className="duel-verso carton-papier"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+              >
+                <p className="duel-verso__manche">Manche {g.round.index}</p>
+                <p className="duel-verso__mot">Le mot était {g.round.word ?? '—'}</p>
+                <p className="duel-verso__qui">
+                  {g.round.winner === null
+                    ? 'Manche nulle'
+                    : g.round.winner === seat
+                      ? 'Manche pour vous'
+                      : `Manche pour ${nameAtSeat(room, g.round.winner)}`}
+                  {' · '}
+                  <span className="tnum">
+                    {myScore} – {otherScore}
+                  </span>
+                </p>
+                <p className="duel-verso__etat">{etat}</p>
+              </motion.div>
             )}
+          </AnimatePresence>
 
-            {/* Geste 6 : le retournement du plateau.
-                La fin d'une manche est le seul moment d'apprentissage du jeu —
-                celui où l'on découvre le mot en regardant ce qu'on a essayé.
-                Un voile plein écran cachait très exactement la leçon. L'annonce
-                se pose maintenant au pied de la grille, qui reste lisible. */}
-            <AnimatePresence>
-              {afficheLeVerso && (
-                <motion.div
-                  role="status"
-                  aria-live="assertive"
-                  className="duel-verso"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                >
-                  <p className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
-                    Manche {game.round.index}
-                  </p>
-                  <p className="font-(family-name:--font-display) text-2xl">
-                    Le mot était {game.round.word ?? '—'}
-                  </p>
-                  <p className="text-sm text-(--color-craie-pale)">
-                    {game.round.winner === null
-                      ? 'Manche nulle'
-                      : game.round.winner === seat
-                        ? 'Manche pour vous'
-                        : `Manche pour ${nameAtSeat(room, game.round.winner)}`}
-                    {' · '}
-                    <span className="tnum">
-                      {myScore} – {otherScore}
-                    </span>
-                  </p>
-                  <p className="mt-1 text-xs text-(--color-craie-pale)">{etat}</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Un seul dessin, une seule colonne, à droite de ma grille et à
-              toutes les tailles. Le timbre couché du téléphone faisait des
-              cases de six pixels fixes : on voyait qu'il se passait quelque
-              chose, on ne voyait pas quoi. En colonne, la case suit la
-              largeur qu'on lui donne. */}
-          <div className="duel-silhouette shrink-0">
+          <div className="duel-silhouette">
             <Shadow
               length={length}
-              tries={game.options.tries}
-              rows={game.shadow}
+              tries={g.options.tries}
+              rows={g.shadow}
               name={nameAtSeat(room, other)}
               status={presence ?? shadowStatus}
               onBattement={battement}
@@ -312,33 +401,37 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
         </div>
 
         {/* Le bas de l'écran : ce sur quoi le pouce tape, et rien d'autre. */}
-        <div
-          className={`duel-clavier marge-basse flex shrink-0 flex-col justify-center gap-2${
-            my.riposte ? ' duel-clavier--retracte' : ''
-          }`}
-        >
+        <div className={`duel-clavier carton-papier marge-basse${my.riposte ? ' duel-clavier--retracte' : ''}`}>
+          <div className="duel-clavier__tete" aria-hidden="true">
+            <span>Votre carton de lettres</span>
+            <span>Entrée pour valider</span>
+          </div>
           <Keyboard
-            letters={game.letters}
-            disabled={!game.canGuess}
+            letters={g.letters}
+            disabled={!peutJouer}
             onLetter={type}
             onBackspace={backspace}
             onSubmit={() => void submitGuess()}
+            lang={g.options.lang}
           />
+          <p className="duel-resume">{optionsSummary(g.options)}</p>
+        </div>
+      </div>
 
-          {/* Le rappel des règles se consulte, il ne se joue pas : au téléphone
-              il céderait sa ligne au clavier, on le replie derrière l'en-tête. */}
-          <p className="hidden text-center text-[11px] text-(--color-craie-pale) sm:block">
-            {optionsSummary(game.options)}
-          </p>
-        </div>
-        </div>
-      </main>
+      {moment !== null && (
+        <MotPleinEcran
+          key={moment.cle}
+          moment={moment}
+          palier={palier}
+          reduit={reduit}
+          onFin={() => setMoment(null)}
+        />
+      )}
 
       <AnimatePresence>
-        {roundOver && game.over && (
+        {finDePartie && (
           <motion.div
-            className="fixed inset-0 z-20 grid place-items-center overflow-y-auto"
-            style={{ background: 'var(--color-nuit)' }}
+            className="loto-voile"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -346,27 +439,43 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             {/* La fin de la **partie** est l'écran type de la collection : le
                 même verdict, le même chiffre, et surtout les trois mêmes
                 actions dans le même ordre (REJOUER · ARCADE · PARTAGER) d'un
-                jeu à l'autre. La `couleur` est donnée explicitement : le
-                paquet la devine sur le mot « gagne », qui apparaît aussi bien
-                quand c'est l'adversaire qui gagne. */}
+                jeu à l'autre. Il est posé sur un carton de loto, avec la
+                grille de la dernière manche recopiée : la fin ne cache jamais
+                la leçon. */}
             <EcranFin
               id="TBP-007"
+              className="fin-carton"
               verdict={
-                game.champion === null
+                g.champion === null
                   ? 'ÉGALITÉ'
-                  : game.champion === seat
+                  : g.champion === seat
                     ? 'VOUS GAGNEZ'
-                    : `${nameAtSeat(room, game.champion).toUpperCase()} GAGNE`
+                    : `${nameAtSeat(room, g.champion).toUpperCase()} GAGNE`
               }
-              couleur={game.champion === null ? 'neutre' : game.champion === seat ? 'gagne' : 'perdu'}
+              couleur={g.champion === null ? 'neutre' : g.champion === seat ? 'gagne' : 'perdu'}
               chiffre={`${String(myScore)} – ${String(otherScore)}`}
-              lignes={
-                historique.length > 0
+              lignes={[
+                ...(forfait === null ? [] : [forfait]),
+                ...(historique.length > 0
                   ? recapLines(historique, seat)
-                  : [`Le mot de la dernière manche était ${game.round.word ?? '—'}.`]
-              }
+                  : [`Le mot de la dernière manche était ${g.round.word ?? '—'}.`]),
+              ]}
               surRejouer={() => void rematch()}
-            />
+            >
+              {g.rows.length > 0 && (
+                <div className="fin-carton__grille" aria-label="Vos essais de la dernière manche">
+                  {g.rows.map((row, r) => (
+                    <div key={r} className="fin-carton__ligne">
+                      {[...row.word].map((lettre, i) => (
+                        <i key={i} data-marque={row.marks[i] ?? 'none'}>
+                          {lettre}
+                        </i>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </EcranFin>
           </motion.div>
         )}
       </AnimatePresence>
@@ -412,7 +521,7 @@ function MenuPartie(): JSX.Element {
     <div className="duel-menu" ref={boite}>
       <button
         type="button"
-        className="btn btn--sourd duel-menu__bouton"
+        className="bouton-carton duel-menu__bouton"
         aria-label="Options de la partie"
         aria-expanded={ouvert}
         onClick={() => setOuvert((etat) => !etat)}
@@ -420,14 +529,21 @@ function MenuPartie(): JSX.Element {
         ⋯
       </button>
       {ouvert && (
-        <div className="duel-menu__corps carte">
-          <button type="button" className="btn btn--sourd w-full" onClick={() => void leaveTable()}>
+        <div className="duel-menu__corps carton-papier">
+          <ChoixRendu />
+          <button type="button" className="bouton-carton w-full" onClick={() => void leaveTable()}>
             Abandonner
           </button>
         </div>
       )}
     </div>
   );
+}
+
+/** Les chiffres ambre du tableau : toujours minutes et secondes, « 1:30 », « 0:07 ». */
+function formatAmbre(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(total / 60))}:${String(total % 60).padStart(2, '0')}`;
 }
 
 /** Le temps restant, en minutes et secondes quand il en faut. */
