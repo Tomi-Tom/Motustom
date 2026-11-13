@@ -11,3 +11,4 @@ export * from './channel.js';
 export * from './bot.js';
 export * from './simulate.js';
 export { createCryptoRng, createSeededRng, randomId } from './rng.js';
+export * from './pacing.js';
