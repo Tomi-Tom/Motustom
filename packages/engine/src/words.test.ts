@@ -8,6 +8,11 @@
 
 import { describe, expect, it } from 'vitest';
 
+import blockDe from '../../../tools/blocklist/de.txt?raw';
+import blockEn from '../../../tools/blocklist/en.txt?raw';
+import blockEs from '../../../tools/blocklist/es.txt?raw';
+import blockFr from '../../../tools/blocklist/fr.txt?raw';
+import blockIt from '../../../tools/blocklist/it.txt?raw';
 import { createSeededRng } from './rng.js';
 import { LANGS, LENGTHS } from './types.js';
 import { acceptedWords, drawWord, normalizeGuess, pickableWords } from './words.js';
@@ -57,6 +62,59 @@ describe('les vingt-cinq dictionnaires', () => {
         expect(orphans).toEqual([]);
       });
     }
+  }
+});
+
+/**
+ * La liste noire, relue ici depuis sa source et non depuis les fichiers
+ * générés : si quelqu'un l'enrichit sans relancer le générateur, ce test le
+ * dit avant qu'un joueur ne voie le mot s'afficher en grand.
+ */
+const BLOCKLISTS = { fr: blockFr, en: blockEn, es: blockEs, it: blockIt, de: blockDe };
+
+function blocklist(text: string): (word: string) => boolean {
+  const exact = new Set<string>();
+  const prefixes: string[] = [];
+  for (const line of text.split('\n')) {
+    if (line.trimStart().startsWith('#')) continue;
+    for (const token of line.split(/\s+/)) {
+      if (token === '') continue;
+      if (token.endsWith('*')) prefixes.push(normalizeGuess(token.slice(0, -1)));
+      else exact.add(normalizeGuess(token));
+    }
+  }
+  return (word) => exact.has(word) || prefixes.some((prefix) => word.startsWith(prefix));
+}
+
+describe('R10 — la liste noire du tirage', () => {
+  it('chaque langue a sa liste, et elle n’est pas maigre', () => {
+    for (const lang of LANGS) {
+      const text = BLOCKLISTS[lang];
+      const entries = text.split('\n').filter((line) => !line.startsWith('#')).join(' ').split(/\s+/).filter(Boolean);
+      expect(entries.length).toBeGreaterThan(150);
+    }
+  });
+
+  it('reconnaît les mots et les préfixes', () => {
+    const fr = blocklist(BLOCKLISTS.fr);
+    expect(fr('SALOPE')).toBe(true);
+    expect(fr('NAZIS')).toBe(true);
+    expect(fr('MAISON')).toBe(false);
+    const it_ = blocklist(BLOCKLISTS.it);
+    // Le préfixe ne doit pas emporter la nation avec les nazis.
+    expect(it_('NAZIONE')).toBe(false);
+    expect(it_('NAZISTI')).toBe(true);
+  });
+
+  for (const lang of LANGS) {
+    it(`${lang} — aucun mot de la liste noire n’est tirable, à aucune longueur`, async () => {
+      const blocked = blocklist(BLOCKLISTS[lang]);
+      const found: string[] = [];
+      for (const length of LENGTHS) {
+        for (const word of await pickableWords(lang, length)) if (blocked(word)) found.push(word);
+      }
+      expect(found).toEqual([]);
+    });
   }
 });
 

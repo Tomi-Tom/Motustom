@@ -58,6 +58,37 @@ const LENGTHS = [5, 6, 7, 8, 9];
 const PICK_CAP = 1200;
 
 /**
+ * La liste noire du tirage, par langue (`tools/blocklist/<langue>.txt`).
+ *
+ * Les sous-titres de films sont pleins d'injures, et les mots les plus
+ * fréquents en contiennent des dizaines : sans ce filtre, la machine finissait
+ * par afficher en grand, à la fin d'une manche, une injure raciste ou
+ * homophobe. Ces mots restent **acceptés** comme essais — refuser un mot qui
+ * existe est la faute la plus grave d'un jeu de lettres (R21) — mais ils ne
+ * sont jamais tirés (R10).
+ *
+ * Format : des mots séparés par des blancs, `#` en début de ligne pour un
+ * commentaire, et un astérisque final pour un préfixe (`NAZI*`).
+ */
+async function loadBlocklist(lang) {
+  const text = await readFile(join(HERE, 'blocklist', `${lang}.txt`), 'utf8');
+  const exact = new Set();
+  const prefixes = [];
+  for (const line of text.split('\n')) {
+    if (line.trimStart().startsWith('#')) continue;
+    for (const token of line.split(/\s+/)) {
+      if (token === '') continue;
+      const star = token.endsWith('*');
+      const word = normalize(star ? token.slice(0, -1).toLowerCase() : token.toLowerCase());
+      if (word === null) throw new Error(`liste noire ${lang} : entrée illisible « ${token} »`);
+      if (star) prefixes.push(word);
+      else exact.add(word);
+    }
+  }
+  return (word) => exact.has(word) || prefixes.some((prefix) => word.startsWith(prefix));
+}
+
+/**
  * Dépouille un mot.
  *
  * Rend `null` pour tout ce qui n'est pas un mot simple : noms propres, formes
@@ -187,6 +218,7 @@ async function main() {
     const raw = await loadPackage(pkg);
     const order = await frequencies(id);
     const rank = new Map(order.map((word, index) => [word, index]));
+    const blocked = await loadBlocklist(id);
 
     const accepted = new Map(LENGTHS.map((n) => [n, new Set()]));
     for (const entry of raw) {
@@ -200,7 +232,7 @@ async function main() {
       // Le tirage se fait dans les mots que les gens emploient vraiment, sans
       // jamais sortir de la liste acceptée : un mot tiré doit être tapable.
       const picks = ok
-        .filter((word) => rank.has(word))
+        .filter((word) => rank.has(word) && !blocked(word))
         .sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0))
         .slice(0, PICK_CAP)
         .sort();
