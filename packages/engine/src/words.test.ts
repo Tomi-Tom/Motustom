@@ -15,7 +15,7 @@ import blockFr from '../../../tools/blocklist/fr.txt?raw';
 import blockIt from '../../../tools/blocklist/it.txt?raw';
 import { createSeededRng } from './rng.js';
 import { LANGS, LENGTHS } from './types.js';
-import { acceptedWords, drawWord, normalizeGuess, pickableWords } from './words.js';
+import { acceptedWords, commonWords, drawWord, normalizeGuess, pickableWords } from './words.js';
 
 describe('normalizeGuess', () => {
   it('R12 — dépouille les accents et met en majuscules', () => {
@@ -114,6 +114,81 @@ describe('R10 — la liste noire du tirage', () => {
         for (const word of await pickableWords(lang, length)) if (blocked(word)) found.push(word);
       }
       expect(found).toEqual([]);
+    });
+  }
+});
+
+/**
+ * Des mots de tous les jours, écrits à la main : couleurs, animaux, maison,
+ * nourriture, verbes de base. Refuser l'un d'eux est la faute la plus grave
+ * d'un jeu de lettres (R21). Avant le 13 nov., l'allemand en refusait 43 sur
+ * 92 (BLUME, KATZE, GARTEN, APFEL, KIRCHE…).
+ */
+const EVERYDAY: Record<(typeof LANGS)[number], string> = {
+  "fr": "maison jardin fenêtre cuisine chambre table chaise porte escalier voiture cheval oiseau poisson lapin souris chien pomme poire orange cerise fraise carotte tomate salade fromage beurre sucre farine blanc rouge jaune violet soleil nuage pluie neige orage hiver automne printemps montagne rivière forêt plage arbre fleur herbe pierre sable manger boire dormir courir marcher parler chanter danser écrire petit grand heureux triste rapide musique livre cahier crayon école mouton cochon vache canard tigre zèbre girafe frère sœur cœur oncle tante grand-mère bateau avion vélo train route ville village église château épée bouteille verre assiette couteau fourchette cuillère gâteau bonbon chocolat lettre papier chapeau manteau chemise pantalon chaussure",
+  "en": "house garden window kitchen table chair ladder horse rabbit mouse apple orange cherry banana carrot tomato salad cheese butter sugar flour bread white black green brown purple yellow cloud winter summer autumn spring mountain river forest beach flower grass stone planet water money sleep drink write speak smile dance happy quiet small large music pencil school teacher doctor sheep tiger zebra giraffe chicken bottle blanket pillow candle brother sister mother father uncle cousin heart train plane bridge castle church sword glass plate knife spoon cake candy chocolate letter paper jacket shirt trousers shoe village street",
+  "es": "jardín ventana cocina silla puerta escalera caballo pájaro pescado conejo ratón manzana naranja cereza fresa zanahoria tomate ensalada queso azúcar harina blanco amarillo verde morado lluvia nieve invierno verano otoño primavera montaña bosque playa árbol hierba piedra arena comer beber dormir correr caminar hablar cantar bailar escribir pequeño grande feliz triste rápido música libro cuaderno lápiz escuela oveja cerdo tigre cebra jirafa perro camisa zapato hermano hermana madre padre corazón barco avión tren puente castillo iglesia espada vaso plato cuchillo cuchara pastel dulce carta papel sombrero abrigo pueblo ciudad calle",
+  "it": "giardino finestra cucina tavolo sedia porta scala cavallo uccello pesce coniglio arancia ciliegia fragola carota pomodoro insalata formaggio burro zucchero farina bianco rosso giallo verde viola nuvola pioggia inverno estate autunno primavera montagna fiume foresta spiaggia albero fiore pietra sabbia mangiare dormire correre camminare parlare cantare ballare scrivere leggere piccolo grande felice triste veloce musica libro quaderno matita scuola pecora maiale tigre zebra giraffa gatto camicia scarpa fratello sorella madre padre cuore barca aereo treno ponte castello chiesa spada bicchiere piatto coltello cucchiaio torta lettera carta cappello cappotto paese città strada",
+  "de": "Blume Katze Garten Apfel Kirche Brief Messer Gabel Tasche Mantel Bahnhof Strand Schnee Herbst Stuhl Schwester Fenster Küche Tisch Treppe Pferd Vogel Fisch Birne Orange Kirsche Karotte Tomate Salat Käse Butter Zucker weiß schwarz grün braun Sonne Wolke Regen Winter Sommer Frühling Fluss Stein essen trinken schlafen laufen gehen sprechen singen tanzen schreiben lesen klein groß traurig schnell Musik Schule Schaf Schwein Tiger Zebra Giraffe Schuh Bruder Mutter Vater Zimmer Wohnung Herz Schiff Flugzeug Brücke Schloss Schwert Glas Teller Löffel Kuchen Papier Hemd Hose Dorf Stadt Straße Kerze Kissen Decke Flasche Lehrer Onkel Tante Wald Berg Baum Insel Hafen Kartoffel Brot Milch Ei"
+};
+
+describe('R21 — les mots de tous les jours sont acceptés', () => {
+  for (const lang of LANGS) {
+    it(`${lang} — aucun refus`, async () => {
+      const words = EVERYDAY[lang]
+        .split(/\s+/)
+        .map(normalizeGuess)
+        .filter((word) => word.length >= 5 && word.length <= 9);
+      expect(words.length).toBeGreaterThan(80);
+      const refused: string[] = [];
+      for (const word of words) if (!(await acceptedWords(lang, word.length)).has(word)) refused.push(word);
+      expect(refused).toEqual([]);
+    });
+  }
+});
+
+describe('R10 — les mots à deviner sont des entrées de dictionnaire', () => {
+  it('ni conjugaison, ni prénom, ni ville, ni anglais égaré', async () => {
+    const bad = [
+      'AIMERIONS', 'VOUDRIONS', 'ADORERAIT', 'ALLIONS', 'AIMERAIT', 'ACTEURS',
+      'ADRIAN', 'AMELIA', 'BERLIN', 'MARIA', 'PARIS', 'THOMAS', 'CARLOS', 'AFRIKA', 'LONDON',
+      'HELLO', 'ABOUT', 'BUSINESS',
+      'BOUGHT', 'DEATHS', 'BEGGED', 'ANDABA', 'DARLES', 'ANDANDO', 'BEGANN', 'STADTE',
+    ];
+    const found: string[] = [];
+    for (const lang of LANGS) {
+      for (const word of bad) {
+        if (word.length < 5 || word.length > 9) continue;
+        if ((await pickableWords(lang, word.length)).includes(word)) found.push(`${lang}:${word}`);
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it('français : moins de 1 % de terminaisons verbales conjuguées', async () => {
+    const verbal = /(IONS|IEZ|AIENT|ERAIT|ERAIS|ERONT|ERIONS|ERIEZ|ASSENT|ASSIEZ|IRENT|ERENT)$/;
+    let total = 0;
+    let conjugated = 0;
+    for (const length of LENGTHS) {
+      for (const word of await pickableWords('fr', length)) {
+        total += 1;
+        if (verbal.test(word)) conjugated += 1;
+      }
+    }
+    expect(conjugated / total).toBeLessThan(0.01);
+  });
+});
+
+describe('le vocabulaire du robot', () => {
+  for (const lang of LANGS) {
+    it(`${lang} — des mots acceptés, sans liste noire`, async () => {
+      const blocked = blocklist(BLOCKLISTS[lang]);
+      for (const length of LENGTHS) {
+        const accepted = await acceptedWords(lang, length);
+        const common = await commonWords(lang, length);
+        expect(common.length).toBeGreaterThan(1000);
+        expect(common.filter((word) => !accepted.has(word) || blocked(word))).toEqual([]);
+      }
     });
   }
 });
