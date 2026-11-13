@@ -29,12 +29,14 @@ export interface RoundRecap {
  * que par « trouvé / non trouvé ».
  */
 export function recapLines(rounds: readonly RoundRecap[], seat: number): string[] {
-  void seat;
   return rounds.map((round, index) => {
     const numero = `Manche ${String(index + 1)} — ${round.word}`;
+    // L'issue d'abord : une manche nulle n'est pas une manche « trouvée »,
+    // même quand on a trouvé (riposte réussie de l'autre).
+    const issue = round.winner === null ? 'nulle' : round.winner === seat ? 'gagnée' : 'perdue';
     if (round.mySolvedIn !== null) {
-      return `${numero}, trouvé en ${String(round.mySolvedIn)} essai${round.mySolvedIn > 1 ? 's' : ''}.`;
+      return `${numero}, ${issue}, trouvé en ${String(round.mySolvedIn)} essai${round.mySolvedIn > 1 ? 's' : ''}.`;
     }
-    return `${numero}, non trouvé.`;
+    return `${numero}, ${issue}, non trouvé.`;
   });
 }

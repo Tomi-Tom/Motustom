@@ -20,6 +20,8 @@ import { mySeat, useStore } from './lib/store.js';
 import { Duel } from './screens/Duel.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
+import { Salle, type EcranSalle } from './loto/Salle.js';
+import { useScene } from './loto/scene.js';
 
 export default function App(): JSX.Element {
   const code = useRoute();
@@ -28,7 +30,10 @@ export default function App(): JSX.Element {
   const room = useStore((state) => state.room);
   const playerId = useStore((state) => state.playerId);
   const notices = useStore((state) => state.notices);
+  // Aucun avis par-dessus l'écran de fin : il passait devant le verdict.
+  const partieFinie = useStore((state) => state.game?.over === true);
   const seat = mySeat({ room, playerId });
+  const scene = useScene();
 
   useEffect(() => {
     const store = useStore.getState();
@@ -70,6 +75,7 @@ export default function App(): JSX.Element {
     void joinTable(code, name);
   }, [connected, code, room]);
 
+  const ecran: EcranSalle = room === null || seat === null ? 'accueil' : room.status === 'lobby' ? 'salon' : 'duel';
   const screen =
     room === null || seat === null ? (
       <Home initialCode={code} />
@@ -81,69 +87,69 @@ export default function App(): JSX.Element {
 
   return (
     <>
-      {screen}
+      {/*
+        La salle et l'écran vivent dans la même scène. Sur un écran
+        d'ordinateur, c'est une salle de 1920 × 1080 réduite d'un seul
+        `transform` ; au téléphone, une page fluide (voir `loto/scene.ts`).
+      */}
+      <div className="loto" data-mode={scene.mode} data-ecran={ecran}>
+        <div
+          className="loto-scene"
+          style={
+            scene.mode === 'scene'
+              ? { transform: `translate(-50%, -50%) scale(${String(scene.echelle)})` }
+              : undefined
+          }
+        >
+          <Salle ecran={ecran} />
+          <div className="loto-ecran">{screen}</div>
+
+          {/*
+            Les avis sortent du haut-parleur de la salle, en bulle. Au
+            téléphone, ils descendent du haut, jamais du bas : tout le bas de
+            l'écran est le clavier du jeu, et un avis posé là recouvrirait la
+            touche « Valider » au moment précis où le joueur vient de la
+            manquer.
+          */}
+          <div className="loto-avis" role="status" aria-live="polite">
+            <AnimatePresence>
+              {(partieFinie ? [] : notices).map((notice) => (
+                <motion.p
+                  key={notice.id}
+                  className="bulle"
+                  data-ton={notice.tone}
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                >
+                  {notice.message}
+                  {notice.count > 1 && <span className="tnum"> ×{notice.count}</span>}
+                </motion.p>
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
 
       {/*
-        `pointer-events-none` : ce bandeau se lit, il ne se touche pas.
+        `pointer-events-none` : ce bandeau se lit, il ne se touche pas. Posé
+        sur toute la largeur, il recouvrait le lien « Arcade » au moment précis
+        où la connexion vient de tomber.
 
-        Posé en haut sur toute la largeur, il recouvrait la moitié haute du
-        bouton « ← Arcade » — c'est-à-dire qu'il coupait la sortie du jeu au
-        moment précis où la connexion vient de tomber, seul moment où il
-        s'affiche et où l'on a le plus de raisons de vouloir partir. Un message
-        qui ne porte aucune commande n'a aucune raison d'intercepter un tap.
+        Deux messages, parce qu'il y a deux situations : au chargement, le
+        socket n'est pas encore ouvert, et annoncer « Connexion perdue » en
+        rouge était faux. Le rouge est réservé à ce qui est vraiment tombé.
       */}
       {!connected && (
         <p
-          /*
-            Deux messages, parce qu'il y a deux situations, et qu'elles ne se
-            ressemblent pas. Au chargement, le socket n'est pas encore ouvert :
-            annoncer « Connexion perdue » en rouge plein écran était faux, et
-            mesuré à 180 ms en production à chaque ouverture de la page — plus
-            longtemps sur un réseau lent. Le rouge d'enseigne est réservé à ce
-            qui est vraiment tombé ; l'attente porte l'acier.
-          */
-          className="pointer-events-none fixed inset-x-0 top-0 z-30 py-1.5 text-center text-xs font-bold"
-          style={{
-            background: dejaConnecte ? 'var(--color-place)' : 'var(--color-case)',
-            color: 'var(--color-craie)',
-          }}
+          className="bandeau-connexion pointer-events-none"
+          data-perdue={dejaConnecte ? '' : undefined}
           role="status"
           aria-live={dejaConnecte ? 'assertive' : 'polite'}
         >
-          {dejaConnecte ? 'Connexion perdue — on réessaie…' : 'Connexion au studio…'}
+          {dejaConnecte ? 'Connexion perdue — on réessaie…' : 'On branche la sono…'}
         </p>
       )}
-
-      {/*
-        Les avis descendent du haut, jamais du bas.
-        Au téléphone, tout le bas de l'écran est le clavier du jeu : un avis
-        posé là recouvre la touche « Valider » au moment précis où le joueur
-        vient de la manquer, et lui cache donc le contrôle dont il a besoin.
-        En haut, ils ne masquent qu'un score déjà lu.
-      */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-14 z-30 flex flex-col items-center gap-2 px-4"
-        role="status"
-        aria-live="polite"
-      >
-        <AnimatePresence>
-          {notices.map((notice) => (
-            <motion.p
-              key={notice.id}
-              className="carte px-3.5 py-2 text-sm font-bold"
-              style={{
-                background: notice.tone === 'error' ? 'var(--color-place)' : 'var(--color-case)',
-              }}
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-            >
-              {notice.message}
-              {notice.count > 1 && <span className="tnum"> ×{notice.count}</span>}
-            </motion.p>
-          ))}
-        </AnimatePresence>
-      </div>
     </>
   );
 }
