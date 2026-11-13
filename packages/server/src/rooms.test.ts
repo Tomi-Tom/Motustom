@@ -141,3 +141,23 @@ describe('la coupure réseau (audit P1-3)', () => {
     expect(mgr.roomView(room).players[0]?.connected).toBe(true);
   });
 });
+
+describe('le robot face à un humain rapide (audit P1-6)', () => {
+  it('un humain qui joue toutes les 2 s n’empêche pas le robot de jouer', async () => {
+    const mgr = new RoomManager({ rng: createSeededRng(5) });
+    const { room } = mgr.createRoom('Tom', { tries: 8, clockSec: 180, length: 6, riposte: false }, 'tom-1');
+    expect(mgr.addBot(room, 'correct')).toBeNull();
+    await mgr.start(room);
+    const word = room.game?.round.word ?? '';
+    const pool = (await pickableWords('fr', 6)).filter((w) => w[0] === word[0] && w !== word);
+    let i = 0;
+    for (let t = 0; t < 16_000 && (room.game?.players[0]?.guesses.length ?? 8) < 8; t += 2_000) {
+      vi.advanceTimersByTime(2_000);
+      if (room.game?.round.phase !== 'racing') break;
+      mgr.step(room, 0, { type: 'guess', word: pool[i++] ?? '' });
+    }
+    // En 16 s, un robot « correct » (réflexion médiane ≈ 13 s) a joué au moins une fois.
+    vi.advanceTimersByTime(30_000);
+    expect(room.game?.players[1]?.guesses.length ?? 0).toBeGreaterThan(0);
+  });
+});

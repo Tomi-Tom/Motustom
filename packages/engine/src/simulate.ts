@@ -13,8 +13,7 @@ import type { BotLevel } from './protocol.js';
 import { createSeededRng } from './rng.js';
 import type { RoomOptions } from './types.js';
 
-/** Aligné sur `packages/server/src/rooms.ts:BETWEEN_ROUNDS_MS`. */
-const BETWEEN_ROUNDS_MS = 4500;
+import { roundBreakMs } from './pacing.js';
 
 export interface DuelSimulation {
   ms: number;
@@ -27,6 +26,8 @@ export function simulateDuel(
   options: RoomOptions,
   pool: readonly string[],
   accepted: ReadonlySet<string>,
+  /** Le vocabulaire des robots, du plus au moins fréquent ; la liste de tirage par défaut. */
+  vocabulary: readonly string[] = pool,
 ): DuelSimulation {
   const rng = createSeededRng(seed);
   const drawWord = (): string => pool[rng.nextInt(pool.length)] ?? pool[0] ?? '';
@@ -34,7 +35,10 @@ export function simulateDuel(
   let { state } = createGame({ options, word: drawWord() });
   let rounds = 1;
   let finishedAt = 0;
-  const nextReady: [number, number] = [thinkDelay(level, rng), thinkDelay(level, rng)];
+  const length = (): number => state.round.length;
+  const remaining: [number, number] = [1000, 1000];
+  const think = (seat: 0 | 1): number => thinkDelay(level, rng, { length: length(), remaining: remaining[seat] });
+  const nextReady: [number, number] = [think(0), think(1)];
 
   for (let guard = 0; guard < 4000 && !state.over; guard += 1) {
     const ready0 = canGuess(state, 0) ? nextReady[0] : Number.POSITIVE_INFINITY;
@@ -44,7 +48,7 @@ export function simulateDuel(
     const seat = ready0 <= ready1 ? 0 : 1;
     const when = seat === 0 ? ready0 : ready1;
     const choice = botGuess(
-      pool,
+      vocabulary,
       state.players[seat]?.guesses ?? [],
       level,
       rng,
@@ -55,18 +59,21 @@ export function simulateDuel(
       continue;
     }
 
+    remaining[seat] = choice.remaining;
     const step = applyAction(state, { type: 'guess', word: choice.word }, { accepted, actor: seat });
     state = step.state;
     finishedAt = when;
 
     if (state.round.phase === 'over' && !state.over) {
       rounds += 1;
-      const resume = when + BETWEEN_ROUNDS_MS;
+      const resume = when + roundBreakMs(state.round.length);
       state = startNextRound(state, drawWord()).state;
-      nextReady[0] = resume + thinkDelay(level, rng);
-      nextReady[1] = resume + thinkDelay(level, rng);
+      remaining[0] = 1000;
+      remaining[1] = 1000;
+      nextReady[0] = resume + think(0);
+      nextReady[1] = resume + think(1);
     } else {
-      nextReady[seat] = when + thinkDelay(level, rng);
+      nextReady[seat] = when + think(seat);
     }
   }
 
