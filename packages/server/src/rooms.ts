@@ -33,7 +33,8 @@ import {
   warmUp,
   acceptedWords,
   pickableWords,
-  createSeededRng,
+  createCryptoRng,
+  randomId,
   BOT_NAMES,
   LENGTHS,
   PLAYERS,
@@ -46,6 +47,7 @@ import {
   type RoomOptions,
   type RoomStatus,
   type RoomView,
+  type Rng,
 } from '@motustom/engine';
 
 /** Pause entre deux manches, le temps de lire le mot révélé. */
@@ -62,16 +64,24 @@ const BETWEEN_ROUNDS_MS = 2000;
 /** Codes de table : quatre lettres, sans I ni O qui se confondent avec 1 et 0. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
-function randomCode(): string {
+function randomCode(rng: Rng): string {
   let code = '';
   for (let i = 0; i < 4; i += 1) {
-    code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+    code += CODE_ALPHABET[rng.nextInt(CODE_ALPHABET.length)];
   }
   return code;
 }
 
-function randomToken(): string {
-  return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+/** Réglages du gestionnaire, pour les tests. */
+export interface RoomManagerOptions {
+  /**
+   * Le hasard de la table : mot tiré, longueur, codes, jetons, robot.
+   *
+   * Par défaut `crypto` : rien de ce qui est tiré ne doit se déduire de
+   * l'heure ni d'un message (audit du 13 nov., P1-2). Les tests injectent un
+   * générateur à graine pour rejouer une partie à l'identique (R132).
+   */
+  rng?: Rng;
 }
 
 interface Seat {
@@ -128,6 +138,15 @@ export function eventFor(event: GameEvent, seat: number): GameEvent {
 export class RoomManager {
   private readonly rooms = new Map<string, Room>();
   private broadcast: Broadcast = () => undefined;
+  private readonly rng: Rng;
+
+  constructor(options: RoomManagerOptions = {}) {
+    this.rng = options.rng ?? createCryptoRng();
+  }
+
+  private token(): string {
+    return randomId(this.rng, 24);
+  }
 
   onBroadcast(fn: Broadcast): void {
     this.broadcast = fn;
@@ -147,11 +166,11 @@ export class RoomManager {
   }
 
   createRoom(name: string, options: unknown, socketId: string): { room: Room; join: JoinOutcome } {
-    let code = randomCode();
-    while (this.rooms.has(code)) code = randomCode();
+    let code = randomCode(this.rng);
+    while (this.rooms.has(code)) code = randomCode(this.rng);
 
-    const id = randomToken().slice(0, 12);
-    const token = randomToken();
+    const id = randomId(this.rng, 12);
+    const token = this.token();
     const room: Room = {
       code,
       status: 'lobby',
@@ -201,8 +220,8 @@ export class RoomManager {
     const free = room.seats.findIndex((entry) => entry === null);
     if (free < 0) return { error: 'La table est complète' };
 
-    const id = randomToken().slice(0, 12);
-    const fresh = randomToken();
+    const id = randomId(this.rng, 12);
+    const fresh = this.token();
     room.seats[free] = {
       id,
       name: cleanName(name),
@@ -229,9 +248,9 @@ export class RoomManager {
     if (free < 0) return { error: 'La table est complète' };
     const botLevel = sanitizeLevel(level);
     room.seats[free] = {
-      id: randomToken().slice(0, 12),
+      id: randomId(this.rng, 12),
       name: BOT_NAMES[botLevel],
-      token: randomToken(),
+      token: this.token(),
       socketId: null,
       isBot: true,
       botLevel,
@@ -262,7 +281,7 @@ export class RoomManager {
 
     await warmUp(room.options.lang, room.options.length);
     const length = this.pickLength(room);
-    const word = await drawWord(room.options.lang, length, createSeededRng(Date.now() >>> 0));
+    const word = await drawWord(room.options.lang, length, this.rng);
 
     room.accepted = await acceptedWords(room.options.lang, length);
     room.pool = await pickableWords(room.options.lang, length);
@@ -278,7 +297,7 @@ export class RoomManager {
   private pickLength(room: Room): number {
     const fixed = room.options.length;
     if (fixed !== null) return fixed;
-    return LENGTHS[Math.floor(Math.random() * LENGTHS.length)] ?? 6;
+    return LENGTHS[this.rng.nextInt(LENGTHS.length)] ?? 6;
   }
 
   /** Ouvre les chronomètres de la manche et réveille le robot. */
@@ -370,7 +389,7 @@ export class RoomManager {
     room.roundTimer = null;
 
     const length = this.pickLength(room);
-    const word = await drawWord(room.options.lang, length, createSeededRng(Date.now() >>> 0));
+    const word = await drawWord(room.options.lang, length, this.rng);
     room.accepted = await acceptedWords(room.options.lang, length);
     room.pool = await pickableWords(room.options.lang, length);
 
@@ -401,7 +420,7 @@ export class RoomManager {
     if (player === undefined || player.solved || player.outOfTime) return;
     if (game.round.phase === 'riposte' && seat === game.round.firstSolver) return;
 
-    const rng = createSeededRng((Date.now() ^ (seat << 16)) >>> 0);
+    const rng = this.rng;
     const delay = thinkDelay(bot.botLevel, rng);
     room.botTimer = setTimeout(() => {
       room.botTimer = null;
