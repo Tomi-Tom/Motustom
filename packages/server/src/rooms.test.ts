@@ -242,3 +242,25 @@ describe('le tempo (pacing.ts)', () => {
     expect(BETWEEN_ROUNDS_MS).toBe(3_000);
   });
 });
+
+describe('R73 — le forfait porte sa raison', () => {
+  it('absence au-delà du délai de grâce : `absence`, et le perdant est nommé', async () => {
+    const mgr = new RoomManager({ rng: createSeededRng(4) });
+    const { room } = mgr.createRoom('Tom', { clockSec: 0 }, 'tom-1');
+    mgr.joinRoom(room.code, 'Margot', undefined, 'margot-1');
+    await mgr.start(room);
+    mgr.disconnect('margot-1');
+    vi.advanceTimersByTime(61_000);
+    mgr.sweep();
+    expect(mgr.gameView(room, 0)).toMatchObject({ over: true, champion: 0, endReason: 'absence', forfeitedBy: 1 });
+  });
+
+  it('départ volontaire : `abandon`', async () => {
+    const mgr = new RoomManager({ rng: createSeededRng(4) });
+    const { room } = mgr.createRoom('Tom', { clockSec: 0 }, 'tom-1');
+    mgr.joinRoom(room.code, 'Margot', undefined, 'margot-1');
+    await mgr.start(room);
+    mgr.leave('tom-1');
+    expect(room.game).toMatchObject({ over: true, champion: 1, endReason: 'abandon', forfeitedBy: 0 });
+  });
+});

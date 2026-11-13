@@ -20,4 +20,5 @@ export * from './transport.js';
 export * from './channel.js';
 export * from './bot.js';
 export * from './pacing.js';
+export * from './texts.js';
 export { createSeededRng } from './rng.js';
