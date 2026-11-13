@@ -24,6 +24,8 @@ import {
   type WordLength,
 } from '@motustom/engine';
 
+import { chronoBornes } from '../lib/programme.js';
+
 export const LANG_LABEL: Record<Lang, string> = {
   fr: 'Français',
   en: 'Anglais',
@@ -183,7 +185,7 @@ export function Options({ options, editable, onChange, sansLangue = false }: Opt
 
       <Segment<number>
         label="Chronomètre"
-        hint="par manche, pour chacun"
+        hint="par manche, pour chacun, jusqu’à six lettres ; un neuvième de plus par lettre au-delà"
         value={options.clockSec}
         choices={CLOCKS}
         render={(sec) => (sec === 0 ? 'Aucun' : `${String(sec)} s`)}
@@ -218,14 +220,20 @@ export function Options({ options, editable, onChange, sansLangue = false }: Opt
   );
 }
 
-/** Le résumé d'une table, en une ligne, pour l'invité et l'écran de jeu. */
-export function optionsSummary(options: RoomOptions): string {
+/**
+ * Le résumé d'une table, en une ligne, pour l'invité et l'écran de jeu.
+ *
+ * `longueur` : celle de la manche en cours, quand on la connaît. Le chrono
+ * suit la longueur du mot (`chronoBornes`) : « 90 s » est faux à 7 lettres.
+ */
+export function optionsSummary(options: RoomOptions, longueur: number | null = options.length): string {
+  const [court, long] = chronoBornes(options, longueur);
   const bits = [
     LANG_LABEL[options.lang],
     options.length === null ? 'longueur variable' : `${String(options.length)} lettres`,
     `${String(options.tries)} essais`,
     options.rounds === 1 ? 'une manche' : `BO${String(options.rounds)}`,
-    options.clockSec === 0 ? 'sans chrono' : `${String(options.clockSec)} s`,
+    options.clockSec === 0 ? 'sans chrono' : court === long ? `${String(court)} s` : `${String(court)} à ${String(long)} s`,
   ];
   if (options.firstLetter) bits.push('première lettre');
   if (options.riposte) bits.push('riposte');

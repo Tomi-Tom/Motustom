@@ -129,4 +129,70 @@ describe('l’écran de duel annonce le verdict', () => {
     render(<Duel room={room} seat={0} />);
     expect(screen.getByText('5 essais restants')).toBeInTheDocument();
   });
+
+  it('accorde « 1 essai restant » au singulier, par le texte du moteur', () => {
+    useStore.setState({
+      game: {
+        ...manche(),
+        round: { ...manche().round, phase: 'racing' as const, winner: null },
+        canGuess: true,
+        solved: [false, false],
+        triesLeft: [1, 4],
+      },
+    });
+    render(<Duel room={room} seat={0} />);
+    expect(screen.getByText('1 essai restant')).toBeInTheDocument();
+    expect(screen.queryByText(/1 essais/)).not.toBeInTheDocument();
+  });
+
+  it('dit sur l’écran de fin pourquoi la partie s’arrête, avec le nom de l’adversaire', () => {
+    useStore.setState({
+      game: { ...gameOver(), scores: [0, 0], endReason: 'abandon', forfeitedBy: 1 },
+    });
+    render(<Duel room={room} seat={0} />);
+    expect(screen.getByText('Victoire par forfait : Bob a quitté la partie.')).toBeInTheDocument();
+  });
+
+  it('dit à celui qui est parti que la partie revient à l’autre', () => {
+    useStore.setState({
+      game: { ...gameOver(), champion: 1, scores: [0, 0], endReason: 'absence', forfeitedBy: 0 },
+    });
+    render(<Duel room={room} seat={0} />);
+    expect(screen.getByText('Vous n’êtes pas revenu à temps : la partie revient à votre adversaire.')).toBeInTheDocument();
+  });
+
+  it('ne dit rien de plus qu’un score quand la partie finit au score', () => {
+    useStore.setState({ game: { ...gameOver(), endReason: 'score', forfeitedBy: null } });
+    render(<Duel room={room} seat={0} />);
+    expect(screen.queryByText(/forfait/)).not.toBeInTheDocument();
+  });
+
+  it('affiche l’échéance de la riposte, lue dans `room.deadlines[seat]`', () => {
+    useStore.setState({
+      clockOffset: 0,
+      game: {
+        ...manche(),
+        round: { ...manche().round, phase: 'riposte' as const, winner: null, firstSolver: 1 },
+        canGuess: true,
+        solved: [false, true],
+      },
+    });
+    render(<Duel room={{ ...room, deadlines: [Date.now() + 19_500, null] }} seat={0} />);
+    expect(screen.getByRole('timer', { name: 'Temps pour riposter' })).toHaveTextContent('20 s');
+    expect(screen.getByRole('timer', { name: 'Temps pour riposter, au tableau' })).toHaveTextContent('0:20');
+  });
+
+  it('montre à celui qui a trouvé le temps qu’il reste à la riposte adverse', () => {
+    useStore.setState({
+      clockOffset: 0,
+      game: {
+        ...manche(),
+        round: { ...manche().round, phase: 'riposte' as const, winner: null, firstSolver: 0 },
+        canGuess: false,
+        solved: [true, false],
+      },
+    });
+    render(<Duel room={{ ...room, deadlines: [null, Date.now() + 12_000] }} seat={0} />);
+    expect(screen.getByText(/Dernier essai pour égaliser · 12 s/)).toBeInTheDocument();
+  });
 });

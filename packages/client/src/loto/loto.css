@@ -1163,7 +1163,10 @@ html:not([data-palier='bas']) .salle-guirlande {
   top: 32px;
   height: 72px;
   display: grid;
-  place-items: center;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
   font-size: 26px;
   line-height: 1.05;
 }
@@ -1683,6 +1686,26 @@ html:not([data-palier='bas']) .salle-guirlande {
 .fin-carton .arcade-fin-lignes {
   font-weight: 600;
   opacity: 1;
+}
+
+/*
+ * La raison de la fin, au tampon encreur du comité : rouge, de travers, en
+ * capitales au pochoir. Elle se pose entre le récapitulatif et la grille.
+ */
+.fin-carton__tampon {
+  display: inline-block;
+  max-width: 40rem;
+  margin: 0.2rem auto 0.8rem;
+  padding: 0.35rem 0.9rem;
+  border: 3px double #b9241a;
+  border-radius: 6px;
+  color: #b9241a;
+  font: 800 1.05rem / 1.2 var(--font-pochoir);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+  mix-blend-mode: multiply;
+  opacity: 0.92;
 }
 
 .fin-carton__grille {

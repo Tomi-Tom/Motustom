@@ -499,11 +499,11 @@ html:not([data-palier='bas']) .anneau {
  */
 .case--revele .case__fond,
 .case--revele .anneau {
-  animation: allume 300ms steps(1, end) var(--depart, 0ms) both;
+  animation: allume var(--allumage, 250ms) steps(1, end) var(--depart, 0ms) both;
 }
 
 .case--revele .case__lettre {
-  animation: lettre-allumee 300ms steps(1, end) var(--depart, 0ms) both;
+  animation: lettre-allumee var(--allumage, 250ms) steps(1, end) var(--depart, 0ms) both;
 }
 
 @keyframes allume {
@@ -624,6 +624,20 @@ html:not([data-palier='bas']) .anneau {
   letter-spacing: 0.06em;
   text-align: center;
   box-shadow: 0 0 18px rgb(240 74 52 / 0.45);
+}
+
+/** Le compte à rebours de la riposte : chiffres ambre sur verre noir, comme le tableau. */
+.riposte-barre__compte {
+  display: inline-block;
+  margin-left: 0.6em;
+  padding: 0.05em 0.45em;
+  border-radius: 3px;
+  background: #1b1714;
+  color: #ffb547;
+  font-family: var(--font-pochoir);
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 10px rgb(255 181 71 / 0.6);
+  box-shadow: inset 0 0 0 2px #7e150e;
 }
 
 /* --- Le carton de l'adversaire ------------------------------------------- */

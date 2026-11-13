@@ -41,7 +41,9 @@ describe('l’identité « Le Grand Loto »', () => {
     // La lampe et l'anneau partent au départ de leur propre case.
     expect(css).toMatch(/\.case--revele \.case__fond,\s*\.case--revele \.anneau\s*\{[^}]*var\(--depart/s);
     // `both` : avant son départ, la lampe est éteinte.
-    expect(css).toMatch(/animation: allume 300ms steps\(1, end\) var\(--depart, 0ms\) both/);
+    // La durée est celle que pose `Grid.tsx` (`--allumage`, réglée sur le
+    // moteur pour que la ligne dure exactement `revealMs`).
+    expect(css).toMatch(/animation: allume var\(--allumage, 250ms\) steps\(1, end\) var\(--depart, 0ms\) both/);
   });
 
   it('ne laisse aucun clic au plein écran « Mot ! »', () => {

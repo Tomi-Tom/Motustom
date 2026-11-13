@@ -17,4 +17,10 @@ describe('la barre de riposte', () => {
     expect(barre).toHaveTextContent('RIPOSTE');
     expect(barre).toHaveTextContent('un seul essai');
   });
+
+  it('montre le compte à rebours de la riposte, en secondes', () => {
+    render(<BarreRiposte active restantMs={17_200} />);
+    expect(screen.getByRole('status')).toHaveTextContent('18 s');
+    expect(screen.getByRole('timer', { name: 'Temps pour riposter' })).toHaveTextContent('18 s');
+  });
 });

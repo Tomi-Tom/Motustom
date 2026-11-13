@@ -16,7 +16,13 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { type JSX } from 'react';
 
-export function BarreRiposte({ active }: { active: boolean }): JSX.Element {
+/**
+ * Le compte à rebours de la riposte vit dans la barre elle-même : 20 s au
+ * plus (`RIPOSTE_MS` du moteur), lus tels quels dans `room.deadlines[seat]`.
+ * Le chiffre est arrondi au-dessus, comme le tableau : « 1 s » tant qu'il
+ * reste une miette de temps, jamais « 0 s » avant la fin.
+ */
+export function BarreRiposte({ active, restantMs = null }: { active: boolean; restantMs?: number | null }): JSX.Element {
   return (
     <AnimatePresence>
       {active && (
@@ -28,7 +34,12 @@ export function BarreRiposte({ active }: { active: boolean }): JSX.Element {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -24, opacity: 0 }}
         >
-          RIPOSTE — un seul essai pour égaliser
+          <span>RIPOSTE — un seul essai pour égaliser</span>
+          {restantMs !== null && (
+            <b className="riposte-barre__compte tnum" role="timer" aria-label="Temps pour riposter" aria-live="off">
+              {String(Math.max(0, Math.ceil(restantMs / 1000)))} s
+            </b>
+          )}
         </motion.p>
       )}
     </AnimatePresence>
