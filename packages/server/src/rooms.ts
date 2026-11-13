@@ -23,6 +23,7 @@
 import {
   applyAction,
   botGuess,
+  canGuess,
   createGame,
   drawWord,
   sanitizeOptions,
@@ -32,7 +33,7 @@ import {
   viewFor,
   warmUp,
   acceptedWords,
-  pickableWords,
+  commonWords,
   createCryptoRng,
   randomId,
   BOT_NAMES,
@@ -103,8 +104,14 @@ export interface Room {
   game: GameState | null;
   /** Les mots acceptés de la longueur courante, chargés avant la partie. */
   accepted: ReadonlySet<string>;
-  /** Les mots à deviner de la longueur courante : le robot cherche là-dedans. */
-  pool: readonly string[];
+  /**
+   * Le vocabulaire du robot pour la longueur courante : les mots courants, du
+   * plus au moins fréquent. Ce n'est plus la liste de tirage, qui contenait
+   * forcément le mot (audit P1-6).
+   */
+  vocabulary: readonly string[];
+  /** Candidats qui restaient au robot après son dernier essai : règle sa réflexion. */
+  botRemaining: number;
   /** Fin du chronomètre de chaque siège, en horloge serveur (R67). */
   deadlines: (number | null)[];
   timers: (NodeJS.Timeout | null)[];
@@ -182,7 +189,8 @@ export class RoomManager {
       ],
       game: null,
       accepted: new Set(),
-      pool: [],
+      vocabulary: [],
+      botRemaining: 1000,
       deadlines: [null, null],
       timers: [null, null],
       botTimer: null,
@@ -284,7 +292,8 @@ export class RoomManager {
     const word = await drawWord(room.options.lang, length, this.rng);
 
     room.accepted = await acceptedWords(room.options.lang, length);
-    room.pool = await pickableWords(room.options.lang, length);
+    room.vocabulary = await commonWords(room.options.lang, length);
+    room.botRemaining = 1000;
 
     const { state, events } = createGame({ options: room.options, word });
     room.game = state;
@@ -372,6 +381,8 @@ export class RoomManager {
           }, BETWEEN_ROUNDS_MS);
         }
       } else {
+        // Le robot garde son rendez-vous : un essai de l'humain ne relance
+        // plus sa réflexion (audit P1-6). Il n'en prend un que s'il n'en a pas.
         this.scheduleBot(room);
       }
 
@@ -391,7 +402,8 @@ export class RoomManager {
     const length = this.pickLength(room);
     const word = await drawWord(room.options.lang, length, this.rng);
     room.accepted = await acceptedWords(room.options.lang, length);
-    room.pool = await pickableWords(room.options.lang, length);
+    room.vocabulary = await commonWords(room.options.lang, length);
+    room.botRemaining = 1000;
 
     const { state, events } = startNextRound(game, word);
     room.game = state;
@@ -399,15 +411,17 @@ export class RoomManager {
   }
 
   /**
-   * Programme la prochaine proposition du robot.
+   * Programme la prochaine proposition du robot, s'il n'en a pas déjà une.
    *
-   * Un seul rendez-vous à la fois : chaque action rappelle cette méthode, qui
-   * annule le précédent. Sans cela, deux minuteries finiraient par se
-   * superposer et le robot jouerait deux fois de suite.
+   * Un seul rendez-vous à la fois, et **il n'est jamais annulé par un essai
+   * de l'humain** : auparavant, chaque action rappelait cette méthode, qui
+   * annulait le rendez-vous en cours. Face à quelqu'un qui tape toutes les
+   * 3,5 s, le robot ne jouait plus du tout (audit P1-6). Le rendez-vous ne
+   * tombe qu'avec la manche (`clearAllTimers`) ; s'il se réveille alors que
+   * le robot ne peut plus jouer, il ne fait rien.
    */
   private scheduleBot(room: Room): void {
-    if (room.botTimer !== null) clearTimeout(room.botTimer);
-    room.botTimer = null;
+    if (room.botTimer !== null) return;
 
     const game = room.game;
     if (game === null || game.over || game.round.phase === 'over') return;
@@ -421,19 +435,21 @@ export class RoomManager {
     if (game.round.phase === 'riposte' && seat === game.round.firstSolver) return;
 
     const rng = this.rng;
-    const delay = thinkDelay(bot.botLevel, rng);
+    const delay = thinkDelay(bot.botLevel, rng, { length: game.round.length, remaining: room.botRemaining });
     room.botTimer = setTimeout(() => {
       room.botTimer = null;
       const current = room.game;
       if (current === null || current.over || current.round.phase === 'over') return;
+      if (!canGuess(current, seat)) return;
       const choice = botGuess(
-        room.pool,
+        room.vocabulary,
         current.players[seat]?.guesses ?? [],
         bot.botLevel,
         rng,
         current.options.firstLetter ? (current.round.word[0] ?? null) : null,
       );
       if (choice === null) return;
+      room.botRemaining = choice.remaining;
       this.step(room, seat, { type: 'guess', word: choice.word });
     }, delay);
   }
