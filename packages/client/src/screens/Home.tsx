@@ -1,152 +1,212 @@
 /**
- * L'accueil : ouvrir une table, ou en rejoindre une.
+ * L'accueil : la salle des fêtes un samedi soir, avant le loto.
  *
- * Les réglages sont visibles tout de suite, dépliés, et non cachés derrière un
- * bouton « avancé ». C'est un jeu qui se joue en cinq langues et à cinq
- * longueurs : ce choix est le premier du joueur, pas un détail de configuration.
+ * La banderole du comité, le carton à son nom, les cartons des cinq langues, et
+ * le gros bouton rouge qui emballe le boulier. Les réglages ne sont pas cachés
+ * derrière un « avancé » : le programme de la soirée les dit en une phrase,
+ * et « Régler la table » les ouvre en fenêtre, sur un carton.
+ *
+ * Arriver par un lien d'invitation change le gros bouton : il rejoint la table
+ * de l'autre au lieu d'en ouvrir une.
  */
 
-import { useState, type JSX } from 'react';
+import { useState, type CSSProperties, type JSX } from 'react';
 
-import { DEFAULT_OPTIONS, type RoomOptions } from '@motustom/engine';
+import { DEFAULT_OPTIONS, LANGS, type RoomOptions } from '@motustom/engine';
 import { BoutonSon, LienArcade } from '@tombp/arcade';
 
-import { Options } from '../components/Options.js';
+import { LANG_CARTON, Options } from '../components/Options.js';
 import { Signature } from '../components/Signature.js';
 import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
+import { programme } from '../lib/programme.js';
+import { ChoixRendu } from '../loto/ChoixRendu.js';
+import { geste } from '../loto/salle.js';
+
+/** Le numéro du carton : tiré du nom, il ne change pas d'une visite à l'autre. */
+export function numeroCarton(nom: string): string {
+  let h = 427;
+  for (const c of nom.trim().toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return String(nom.trim() === '' ? 427 : h).padStart(4, '0');
+}
 
 export function Home({ initialCode }: { initialCode: string }): JSX.Element {
   const [name, setName] = useState(() => loadName());
   const [code, setCode] = useState(initialCode);
-  const [mode, setMode] = useState<'create' | 'join'>(initialCode === '' ? 'create' : 'join');
   const [options, setOptions] = useState<RoomOptions>(DEFAULT_OPTIONS);
   const [busy, setBusy] = useState(false);
+  const [reglagesOuverts, setReglagesOuverts] = useState(false);
 
-  /*
-   * Les réglages, dépliés d'emblée sur un écran large.
-   *
-   * La feuille efface le résumé au-dessus de 640 px (`.reglages__resume`) et
-   * rend le `<details>` transparent à la mise en page (`display: contents`).
-   * Mais `display` ne déplie rien : un `<details>` fermé masque son contenu
-   * par le `::details-content` du navigateur, que rien de tout cela
-   * n'atteint. Le résultat était un accueil de bureau sans langue, sans
-   * longueur et sans règles de maison — le premier choix du joueur, disparu.
-   * L'état initial le rétablit ; au téléphone, le résumé reste la poignée.
-   */
-  const [reglagesOuverts, setReglagesOuverts] = useState(
-    () => typeof matchMedia === 'function' && matchMedia('(min-width: 640px)').matches,
-  );
+  const invite = initialCode !== '';
 
-  const go = async (): Promise<void> => {
+  const ouvrir = async (): Promise<void> => {
     if (busy) return;
     setBusy(true);
-    if (mode === 'create') await createTable(name, options);
-    else await joinTable(code, name);
+    geste({ type: 'emballe' });
+    await createTable(name, options);
+    setBusy(false);
+  };
+
+  const rejoindre = async (): Promise<void> => {
+    if (busy || code.length !== 4) return;
+    setBusy(true);
+    geste({ type: 'emballe' });
+    await joinTable(code, name);
     setBusy(false);
   };
 
   return (
-    <div className="plateau min-h-full">
-      <main className="marge-cotes marge-haute relative z-10 mx-auto flex w-[min(46rem,100%)] flex-col gap-6 p-4 pb-16 sm:p-6">
-        <header className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <LienArcade id="TBP-007" />
-            <span className="text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase">
-              duel de mots
-            </span>
-            <BoutonSon />
-          </div>
-          <h1 className="affiche__titre font-(family-name:--font-display) text-5xl leading-none sm:text-6xl">
-            Motustom
-          </h1>
-          <p className="affiche__texte max-w-prose text-sm leading-relaxed text-(--color-craie-pale)">
-            Deux joueurs, un même mot, chacun sa grille. Une case rouge, la lettre est à sa
-            place ; un rond jaune, elle est dans le mot mais ailleurs. Le premier qui trouve
-            emporte la manche.
-          </p>
-        </header>
+    <div className="accueil">
+      <div className="barre-salle">
+        <LienArcade id="TBP-007" />
+        <span className="barre-salle__vide" />
+        <ChoixRendu />
+        <BoutonSon />
+      </div>
 
-        <section className="carte flex flex-col gap-4 p-4">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-bold">Votre pseudo</span>
-            <input
-              className="champ"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Tom"
-              maxLength={16}
-            />
-          </label>
+      <header className="banniere">
+        <p className="banniere__sur">Le comité des fêtes présente</p>
+        <h1 className="banniere__titre">Motustom</h1>
+        <p className="banniere__sous">le grand loto des mots, en duel</p>
+        <span className="scotch scotch--g" aria-hidden="true" />
+        <span className="scotch scotch--d" aria-hidden="true" />
+      </header>
 
-          <div className="flex gap-1.5" role="tablist" aria-label="Ouvrir ou rejoindre">
-            {(['create', 'join'] as const).map((id) => (
+      <section className="carton-nom carton-papier">
+        <div className="carton-nom__tete">
+          <span>Carton n° {numeroCarton(name)}</span>
+          <span>valable pour un duel</span>
+        </div>
+        <label className="carton-nom__champ">
+          <span>Votre nom</span>
+          <input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Jeanne"
+            maxLength={16}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+        <div className="carton-nom__cases" aria-hidden="true">
+          <i className="jeton-place" />
+          <i />
+          <i className="jeton-ailleurs" />
+          <i />
+          <i />
+          <i className="jeton-place" />
+        </div>
+      </section>
+
+      {!invite && (
+        <section className="langues" role="group" aria-label="Langue des mots">
+          <p className="feutre langues__titre">Langue des mots</p>
+          <div className="langues__cartons">
+            {LANGS.map((lang) => (
               <button
-                key={id}
+                key={lang}
                 type="button"
-                role="tab"
-                aria-selected={mode === id}
-                onClick={() => setMode(id)}
-                className="pastille flex-1"
-                style={{
-                  background: mode === id ? 'var(--color-place)' : 'var(--color-case)',
-                  color: mode === id ? '#fff' : 'var(--color-craie-pale)',
-                }}
+                className="carton-langue"
+                aria-pressed={options.lang === lang}
+                aria-label={LANG_CARTON[lang].nom}
+                style={{ ['--c' as string]: LANG_CARTON[lang].teinte } as CSSProperties}
+                onClick={() => setOptions((o) => ({ ...o, lang }))}
               >
-                {id === 'create' ? 'Ouvrir une table' : 'Rejoindre'}
+                <b aria-hidden="true">{LANG_CARTON[lang].mot}</b>
+                <span aria-hidden="true">{LANG_CARTON[lang].nom}</span>
               </button>
             ))}
           </div>
+        </section>
+      )}
 
-          {mode === 'join' ? (
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-bold">Code de la table</span>
+      <div className="pupitre">
+        <button
+          type="button"
+          className="champignon accueil__action"
+          onClick={() => void (invite ? rejoindre() : ouvrir())}
+          disabled={busy || (invite && code.length !== 4)}
+        >
+          <span>
+            {busy ? 'Un instant…' : invite ? `Rejoindre la table ${code}` : 'Ouvrir une table'}
+          </span>
+        </button>
+
+        {!invite && (
+          <form
+            className="code-carton carton-papier"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void rejoindre();
+            }}
+          >
+            <label className="code-carton__champ">
+              <span>Rejoindre avec un code</span>
               <input
-                className="champ tnum text-center text-2xl font-bold tracking-[0.3em] uppercase"
                 value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase().slice(0, 4))}
+                onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))}
                 placeholder="ABCD"
                 maxLength={4}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') void go();
-                }}
+                autoComplete="off"
+                spellCheck={false}
               />
             </label>
-          ) : (
-            /* Les réglages sont le premier choix du joueur, mais ils ne sont
-               pas la décision : à l'étroit ils repoussaient le bouton d'action
-               trois cents pixels sous le pli. Repliés au téléphone, toujours
-               dépliés sur un écran large (voir `.reglages` dans la feuille). */
-            <details
-              className="reglages"
-              open={reglagesOuverts}
-              onToggle={(event) => setReglagesOuverts(event.currentTarget.open)}
-            >
-              <summary className="reglages__resume pastille">Régler la table</summary>
-              <div className="reglages__corps">
-                <Options
-                  options={options}
-                  editable
-                  onChange={(patch) => setOptions((current) => ({ ...current, ...patch }))}
-                />
-              </div>
-            </details>
-          )}
+            <button type="submit" className="bouton-carton" disabled={busy || code.length !== 4}>
+              Rejoindre
+            </button>
+          </form>
+        )}
+      </div>
 
+      {!invite && (
+        <section className="programme carton-papier">
+          <p className="feutre programme__titre">Ce soir</p>
+          <p className="programme__texte">{programme(options)}</p>
           <button
             type="button"
-            className="btn accueil__action w-full py-3 text-base"
-            onClick={() => void go()}
-            disabled={busy || (mode === 'join' && code.length !== 4)}
+            className="lien-feutre"
+            aria-expanded={reglagesOuverts}
+            aria-controls="reglages-fenetre"
+            onClick={() => setReglagesOuverts((o) => !o)}
           >
-            {busy ? 'Un instant…' : mode === 'create' ? 'Ouvrir la table' : 'Rejoindre la table'}
+            Régler la table
           </button>
         </section>
+      )}
 
-        {/* Le générique, en bas de l'affiche : on le lit avant le duel, pas
-            pendant, quand le chronomètre tourne. */}
-        <Signature className="text-center" />
-      </main>
+      {/* Les règles de la table, en fenêtre : un carton posé par-dessus la
+          salle sur un écran large, déplié sous le programme au téléphone. */}
+      {!invite && reglagesOuverts && (
+        <section
+          id="reglages-fenetre"
+          className="reglages-fenetre fenetre-carton carton-papier"
+          aria-label="Les règles de la table"
+        >
+          <div className="fenetre-carton__tete">
+            <p className="feutre">Les règles de la table</p>
+            <button type="button" className="bouton-carton" onClick={() => setReglagesOuverts(false)}>
+              C’est réglé
+            </button>
+          </div>
+          <Options
+            options={options}
+            editable
+            sansLangue
+            onChange={(patch) => setOptions((current) => ({ ...current, ...patch }))}
+          />
+        </section>
+      )}
+
+      {invite && (
+        <section className="programme carton-papier">
+          <p className="feutre programme__titre">On vous attend</p>
+          <p className="programme__texte">
+            Table {code}. Les règles sont celles de l’hôte : vous les verrez au salon.
+          </p>
+        </section>
+      )}
+
+      <Signature className="accueil-signature" />
     </div>
   );
 }

@@ -1,9 +1,8 @@
 /**
  * La signature de l'auteur, en bas de l'affiche.
  *
- * C'est le générique du plateau : la même petite capitale espacée que les
- * étiquettes du jeu, dans le bleu pâle qui n'attire jamais l'œil avant la
- * grille.
+ * C'est le générique de la soirée, écrit au feutre comme le reste des
+ * affichettes du comité : il ne doit jamais attirer l'œil avant le tableau.
  *
  * Le site s'ouvre à côté : un duel chronométré ne se quitte pas pour aller lire
  * une page perso. `noreferrer` par principe, la table n'a pas à se présenter au
@@ -16,7 +15,7 @@ const SITE_URL = 'https://www.tombp.fr';
 
 export function Signature({ className = '' }: { className?: string }): JSX.Element {
   return (
-    <p className={`text-[11px] tracking-[0.2em] text-(--color-craie-pale) uppercase ${className}`}>
+    <p className={`signature ${className}`.trim()}>
       fait par{' '}
       <a
         href={SITE_URL}
