@@ -64,6 +64,17 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const other = 1 - seat;
 
   /**
+   * Le nom de l'adversaire, retenu : quand il abandonne, le serveur le retire
+   * de la table avant d'envoyer la fin, et l'écran disait « Victoire par
+   * forfait : Joueur 2 a quitté la partie ».
+   */
+  const nomRetenu = useRef<string | null>(null);
+  const present = room.players.find((player) => player.seat === other);
+  if (present !== undefined && present.name.length > 0) nomRetenu.current = present.name;
+  const nomAutre = nomRetenu.current ?? nameAtSeat(room, other);
+  const nomDe = (s: number): string => (s === other ? nomAutre : nameAtSeat(room, s));
+
+  /**
    * Le plein écran « Mot ! », et la manche qu'il retient.
    *
    * Le serveur ouvre la manche suivante `roundBreakMs(n)` après l'essai qui
@@ -160,6 +171,9 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
       if (event.type === 'round-started') {
         nbEssais.current = 0;
         trouveEn.current = null;
+        // Une revanche repart de la manche 1 sans démonter l'écran : le
+        // récapitulatif de la partie d'avant ne doit pas la suivre.
+        if (event.index === 1) setHistorique([]);
         return;
       }
       if (event.type === 'guessed' && event.seat === seat) {
@@ -293,10 +307,10 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const explication = !g.over
     ? null
     : g.endReason !== undefined
-      ? endExplanation(g.endReason, seat, g.forfeitedBy ?? null, nameAtSeat(room, other))
+      ? endExplanation(g.endReason, seat, g.forfeitedBy ?? null, nomAutre)
       : g.champion !== null && (g.scores[g.champion] ?? 0) < g.needed
         ? g.champion === seat
-          ? `Victoire par forfait : ${nameAtSeat(room, other)} a quitté la partie.`
+          ? `Victoire par forfait : ${nomAutre} a quitté la partie.`
           : 'Vous avez quitté la partie : elle revient à votre adversaire.'
         : null;
 
@@ -309,7 +323,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
             otherScore={otherScore}
             needed={g.needed}
             myName={nameAtSeat(room, seat)}
-            otherName={nameAtSeat(room, other)}
+            otherName={nomAutre}
           />
         </div>
         <div className="barre-salle duel-barre">
@@ -388,7 +402,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                     ? drawReason(g.solved[seat] === true && g.solved[other] === true)
                     : g.round.winner === seat
                       ? 'Manche pour vous'
-                      : `Manche pour ${nameAtSeat(room, g.round.winner)}`}
+                      : `Manche pour ${nomDe(g.round.winner)}`}
                   {' · '}
                   <span className="tnum">
                     {myScore} – {otherScore}
@@ -404,7 +418,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
               length={length}
               tries={g.options.tries}
               rows={g.shadow}
-              name={nameAtSeat(room, other)}
+              name={nomAutre}
               status={presence ?? shadowStatus}
               onBattement={battement}
             />
@@ -461,7 +475,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                   ? 'ÉGALITÉ'
                   : g.champion === seat
                     ? 'VOUS GAGNEZ'
-                    : `${nameAtSeat(room, g.champion).toUpperCase()} GAGNE`
+                    : `${nomDe(g.champion).toUpperCase()} GAGNE`
               }
               couleur={g.champion === null ? 'neutre' : g.champion === seat ? 'gagne' : 'perdu'}
               chiffre={`${String(myScore)} – ${String(otherScore)}`}

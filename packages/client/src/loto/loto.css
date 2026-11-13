@@ -1163,12 +1163,23 @@ html:not([data-palier='bas']) .salle-guirlande {
   top: 32px;
   height: 72px;
   display: grid;
-  grid-auto-flow: column;
+  grid-template-columns: auto auto;
   justify-content: center;
   align-items: center;
-  gap: 4px;
+  column-gap: 0;
+  row-gap: 2px;
   font-size: 26px;
   line-height: 1.05;
+}
+
+/* Le titre du tableau dépassait des bords de la barre : elle le remplace. */
+.duel--riposte .tableau__titre {
+  visibility: hidden;
+}
+
+.loto[data-mode='scene'] .riposte-barre__sous {
+  grid-column: 1 / -1;
+  font-size: 17px;
 }
 
 .loto[data-mode='fluide'] .riposte-barre {
@@ -1706,6 +1717,11 @@ html:not([data-palier='bas']) .salle-guirlande {
   transform: rotate(-2deg);
   mix-blend-mode: multiply;
   opacity: 0.92;
+}
+
+.loto[data-mode='scene'] .fin-carton__tampon {
+  font-size: 24px;
+  border-width: 4px;
 }
 
 .fin-carton__grille {
