@@ -626,6 +626,15 @@ html:not([data-palier='bas']) .anneau {
   box-shadow: 0 0 18px rgb(240 74 52 / 0.45);
 }
 
+/** « un seul essai pour égaliser », sous le titre : la barre tient sur deux lignes nettes. */
+.riposte-barre__sous {
+  display: block;
+  font-size: 0.62em;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  opacity: 0.92;
+}
+
 /** Le compte à rebours de la riposte : chiffres ambre sur verre noir, comme le tableau. */
 .riposte-barre__compte {
   display: inline-block;

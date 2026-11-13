@@ -34,12 +34,13 @@ export function BarreRiposte({ active, restantMs = null }: { active: boolean; re
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -24, opacity: 0 }}
         >
-          <span>RIPOSTE — un seul essai pour égaliser</span>
+          <span className="riposte-barre__titre">RIPOSTE</span>
           {restantMs !== null && (
             <b className="riposte-barre__compte tnum" role="timer" aria-label="Temps pour riposter" aria-live="off">
               {String(Math.max(0, Math.ceil(restantMs / 1000)))} s
             </b>
           )}
+          <small className="riposte-barre__sous">un seul essai pour égaliser</small>
         </motion.p>
       )}
     </AnimatePresence>

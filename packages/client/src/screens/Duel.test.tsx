@@ -1,5 +1,5 @@
 // packages/client/src/screens/Duel.test.tsx
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { GameView, RoomView } from '@motustom/engine';
@@ -16,6 +16,7 @@ vi.mock('../lib/socket.js', () => ({
 
 const { Duel } = await import('./Duel.js');
 const { useStore } = await import('../lib/store.js');
+const { emitGameEvents } = await import('../lib/events.js');
 
 const options = {
   lang: 'fr' as const, length: 6 as const, tries: 6, rounds: 3,
@@ -195,4 +196,33 @@ describe('l’écran de duel annonce le verdict', () => {
     render(<Duel room={{ ...room, deadlines: [null, Date.now() + 12_000] }} seat={0} />);
     expect(screen.getByText(/Dernier essai pour égaliser · 12 s/)).toBeInTheDocument();
   });
+
+  it('garde le nom de l’adversaire parti : « Margot a quitté la partie », pas « Joueur 2 »', () => {
+    useStore.setState({ game: { ...manche(), round: { ...manche().round, phase: 'racing' as const, winner: null }, canGuess: true } });
+    const { rerender } = render(<Duel room={room} seat={0} />);
+    // Il abandonne : le serveur le retire de la table, puis la partie finit.
+    useStore.setState({ game: { ...gameOver(), scores: [0, 0], endReason: 'abandon', forfeitedBy: 1 } });
+    rerender(<Duel room={{ ...room, players: room.players.filter((p) => p.seat === 0) }} seat={0} />);
+    expect(screen.getByText('Victoire par forfait : Bob a quitté la partie.')).toBeInTheDocument();
+  });
+
+  it('repart d’un récapitulatif vide à la revanche', () => {
+    vi.useFakeTimers();
+    try {
+      useStore.setState({ game: { ...manche(), round: { ...manche().round, phase: 'racing' as const, winner: null }, canGuess: true } });
+      render(<Duel room={room} seat={0} />);
+      act(() => emitGameEvents([{ type: 'round-over', index: 1, winner: 1, word: 'RIDEAU', scores: [0, 1] }]));
+      act(() => vi.advanceTimersByTime(5000));
+      // La revanche : le serveur repart directement de la manche 1.
+      act(() => emitGameEvents([{ type: 'round-started', index: 1, length: 6, firstLetter: 'P' }]));
+      act(() => emitGameEvents([{ type: 'round-over', index: 1, winner: 0, word: 'PROMIS', scores: [1, 0] }]));
+      act(() => vi.advanceTimersByTime(5000));
+      act(() => useStore.setState({ game: gameOver() }));
+      expect(screen.getByText(/PROMIS/)).toBeInTheDocument();
+      expect(screen.queryByText(/RIDEAU/)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+
