@@ -34,7 +34,6 @@ vi.mock('./lib/socket.js', () => ({
   socket: fakeSocket,
   request,
   RequestError: class RequestError extends Error {},
-  ACK_TIMEOUT_MS: 8000,
 }));
 // Les écrans ne servent à rien ici, et ils ont leurs propres tests.
 vi.mock('./screens/Home.js', () => ({ Home: () => null }));

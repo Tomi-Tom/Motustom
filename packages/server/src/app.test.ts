@@ -1,5 +1,5 @@
 /**
- * Le serveur, sur deux sockets réels.
+ * Le serveur, sur deux canaux réels.
  *
  * Ce qui se teste ici et nulle part ailleurs : ce qui part effectivement sur le
  * fil. Le moteur peut être parfait, il suffit d'un `viewFor` oublié dans un
@@ -7,13 +7,16 @@
  * jeu continuerait de fonctionner.
  */
 
-import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { io as connect, type Socket } from 'socket.io-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { WebSocket } from 'ws';
 
-import { SOCKET_PATH, createMotustomServer } from './app.js';
+import { Channel, CHANNEL_PATH, type SocketLike } from '@motustom/engine';
+
+import { createMotustomServer } from './app.js';
+
+type Socket = Channel;
 
 let server: ReturnType<typeof createMotustomServer>;
 let url = '';
@@ -21,27 +24,39 @@ let url = '';
 /** Ce que chaque client a reçu, dans l'ordre, pour pouvoir fouiller après coup. */
 const inbox = new Map<Socket, Record<string, unknown>[]>();
 
+/** Le `WebSocket` de Node, présenté comme le canal l'attend. */
+function adapt(address: string): SocketLike {
+  const raw = new WebSocket(address);
+  const like: SocketLike = {
+    send: (data) => raw.send(data),
+    close: () => raw.close(),
+    onopen: null,
+    onclose: null,
+    onmessage: null,
+    onerror: null,
+  };
+  raw.onopen = () => like.onopen?.();
+  raw.onclose = () => like.onclose?.();
+  raw.onerror = () => like.onerror?.();
+  raw.onmessage = (event: { data: unknown }) => {
+    like.onmessage?.({ data: String(event.data) });
+  };
+  return like;
+}
+
 function open(): Promise<Socket> {
-  return new Promise((resolve, reject) => {
-    const socket = connect(url, { path: SOCKET_PATH, transports: ['websocket'], forceNew: true });
+  return new Promise((resolve) => {
+    const socket = new Channel(() => adapt(url));
     inbox.set(socket, []);
     socket.on('sync', (payload: Record<string, unknown>) => {
       inbox.get(socket)?.push(payload);
     });
     socket.on('connect', () => resolve(socket));
-    socket.on('connect_error', reject);
   });
 }
 
 function ask<T>(socket: Socket, event: string, payload: unknown): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`${event} sans réponse`)), 8000);
-    socket.emit(event, payload, (result: { ok: boolean; data?: T; error?: string }) => {
-      clearTimeout(timer);
-      if (result.ok) resolve(result.data as T);
-      else reject(new Error(result.error ?? 'refus'));
-    });
-  });
+  return socket.request<T>(event, payload);
 }
 
 /** Attend qu'une condition soit vraie dans les messages reçus. */
@@ -64,7 +79,7 @@ beforeAll(async () => {
     server.listen(0, resolve);
   });
   const address = server.address() as AddressInfo;
-  url = `http://localhost:${String(address.port)}`;
+  url = `ws://localhost:${String(address.port)}${CHANNEL_PATH}`;
 });
 
 afterAll(() => {
@@ -182,12 +197,8 @@ describe('proposer un mot', () => {
     await ask(host, 'room:start', {});
     await until(() => (last(host)?.game as { round?: unknown } | null)?.round !== undefined, 'partie lancée');
 
-    await new Promise<void>((resolve) => {
-      host.emit('game:guess', { word: 'XYZWK' }, (result: { ok: boolean; code?: string }) => {
-        expect(result.ok).toBe(false);
-        expect(result.code).toBe('unknown-word');
-        resolve();
-      });
+    await expect(ask(host, 'game:guess', { word: 'XYZWK' })).rejects.toMatchObject({
+      code: 'unknown-word',
     });
 
     const game = last(host)?.game as { rows: unknown[]; triesLeft: number[] };

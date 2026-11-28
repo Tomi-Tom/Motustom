@@ -17,7 +17,8 @@ Le détail de chacune est dans [`docs/RULES.md`](docs/RULES.md), numéroté.
 
 ```
 packages/engine   règles pures, testées, sans réseau ni interface
-packages/server   Socket.IO, les tables, les chronomètres, le robot
+packages/server   les tables, les chronomètres, le robot ; salon local sur `ws`
+packages/worker   le même salon dans un Durable Object (Cloudflare)
 packages/client   React + Vite
 tools             la fabrique des dictionnaires
 ```
@@ -47,6 +48,14 @@ livrerait la liste des réponses avec le jeu.
 ```bash
 npm install
 npm run dictionaries   # une seule fois, puis à chaque changement de langue
-npm run dev            # client sur 5177, serveur sur 3006
-npm test               # moteur + client
+npm run dev            # client sur 5177, salon local sur 3006 (Vite relaie /ws)
+npm test               # moteur + serveur + client
 ```
+
+## En ligne
+
+Un seul chemin réseau, le canal WebSocket natif. Vercel sert le client, dont
+le build vise le Worker (`VITE_CHANNEL_URL`, posée dans `vercel.json`) ; le
+salon tourne sur Cloudflare (`packages/worker`, `npx wrangler deploy`), qui ne
+se déploie pas avec Vercel.
+
