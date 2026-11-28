@@ -1,11 +1,9 @@
 /**
  * Le cadrage des messages du canal temps réel.
  *
- * Socket.IO apportait ce cadrage sans qu'on y pense : un nom d'évènement, une
- * charge utile, et un accusé corrélé à la demande. Il ne tourne pas sur un
- * Worker, alors que le WebSocket natif existe dans tous les hébergements
- * envisageables — y compris ceux qui n'imposent aucune durée maximale à une
- * connexion. Ce fichier est le strict nécessaire pour s'en passer.
+ * Un nom d'évènement, une charge utile, et un accusé corrélé à la demande, sur
+ * un WebSocket nu : celui du Durable Object en production, celui du paquet
+ * `ws` en développement. Ce fichier en est le strict nécessaire.
  *
  * Trois cadres suffisent à toute la conversation :
  *

@@ -25,8 +25,9 @@ export default defineConfig(configVitestRendu({
   server: {
     host: true,
     port: 5177,
+    // Le canal natif est relayé jusqu'au salon local (`npm run dev`, port 3006).
     proxy: {
-      '/socket.io': { target: 'http://localhost:3006', ws: true },
+      '/ws': { target: 'ws://localhost:3006', ws: true },
     },
   },
 }));

@@ -16,30 +16,11 @@
 import type { GameEvent, RoomOptions } from './types.js';
 import type { GameView } from './views.js';
 
-/** Chemin du canal Socket.IO en hébergement classique. */
-export const SOCKET_PATH_STANDALONE = '/socket.io';
-
 /**
- * Chemin du canal en hébergement par fonctions (Vercel).
- *
- * La plateforme ne route vers la fonction que les requêtes adressées à sa propre
- * route : le canal doit vivre dessous, sinon rien n'arrive. La valeur est
- * imposée par l'emplacement du fichier `api/socket.ts`.
- */
-export const SOCKET_PATH_FUNCTIONS = '/api/socket';
-
-/**
- * Chemin du canal WebSocket natif.
- *
- * Distinct de celui de Socket.IO pour que les deux transports cohabitent le
- * temps de la bascule.
+ * Chemin du canal WebSocket natif, le même pour le Worker et le serveur local.
+ * Constant : le client ne configure que l'adresse (`VITE_CHANNEL_URL`).
  */
 export const CHANNEL_PATH = '/ws';
-
-/** Chemin effectif du canal, déduit de l'environnement. */
-export function socketPathFor(env: { VERCEL?: string | undefined }): string {
-  return env.VERCEL ? SOCKET_PATH_FUNCTIONS : SOCKET_PATH_STANDALONE;
-}
 
 /** Une table de Motustom compte exactement deux places (R1). */
 export const PLAYERS = 2;
