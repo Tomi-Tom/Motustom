@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "motustom-salon",
   "main": "src/index.ts",
+  // Les pages admises à ouvrir le canal (voir src/porte.ts). Une demande sans
+  // en-tête Origin passe toujours : ce filtre écarte les pages tierces.
+  "vars": { "ORIGINES": "https://motustom.tombp.fr,https://motustom.vercel.app,http://localhost:5177" },
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
   "durable_objects": { "bindings": [{ "name": "SALON", "class_name": "Salon" }] },
