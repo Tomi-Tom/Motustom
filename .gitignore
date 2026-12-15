@@ -8,3 +8,4 @@ dist
 .shots
 .shots
 tools/.sources
+docs/refonte/*.md
