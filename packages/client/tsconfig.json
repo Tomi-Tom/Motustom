@@ -10,7 +10,8 @@
     ],
     "types": [
       "vite/client",
-      "vitest/globals"
+      "vitest/globals",
+      "node"
     ],
     "paths": {
       "@motustom/engine": [
