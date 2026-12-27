@@ -86,11 +86,15 @@ téléchargeant les sources, seulement si on change une langue ou une règle de 
 
 ## L'univers et le téléphone
 
+**Le téléphone a ses propres écrans**, dans `packages/client/src/poche/` (`poche.css` pour le style, `geste.ts` pour le mot envoyé d'une poussée du doigt,
+`../lib/telephone.ts` pour savoir si l'on est sur un téléphone).
+L'ordinateur et la tablette gardent les leurs.
+
 « Le Grand Loto » : une salle des fêtes, un boulier, des néons. Polices Big Shoulders Stencil,
 Shrikhand, Kalam et Barlow Semi Condensed, livrées avec le jeu.
 
 `packages/client/src/loto/scene.ts` choisit entre deux présentations : une scène 1920 × 1080 mise à
-l'échelle sur grand écran (au moins 1000 × 540), une page souple sur téléphone. Les ajustements fins
+l'échelle sur grand écran (au moins 1000 × 540), une page souple sur tablette. Les ajustements fins
 sont dans `packages/client/src/loto/loto.css`.
 
 ## Mise en ligne

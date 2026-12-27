@@ -136,7 +136,8 @@ export function Lobby({ room, seat }: { room: RoomView; seat: number }): JSX.Ele
             aria-label={`Code ${room.code}, copier le lien d’invitation`}
           >
             {[...room.code].map((lettre, i) => (
-              <span key={i} className="case case--place case--allumee">
+              <span key={i} className="case case--place">
+                <span className="case__fond" aria-hidden="true" />
                 <span className="case__lettre">{lettre}</span>
               </span>
             ))}
