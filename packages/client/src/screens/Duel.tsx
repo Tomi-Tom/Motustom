@@ -47,7 +47,7 @@ import { nameAtSeat, useStore } from '../lib/store.js';
 import { ChoixRendu } from '../loto/ChoixRendu.js';
 import { dureeRevelation } from '../loto/moment.js';
 import { MotPleinEcran, type Moment } from '../loto/MotPleinEcran.js';
-import { geste } from '../loto/salle.js';
+import { geste } from '../loto/gestes.js';
 
 export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Element {
   const game = useStore((state) => state.game);

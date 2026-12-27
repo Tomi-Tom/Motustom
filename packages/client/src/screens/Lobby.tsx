@@ -23,7 +23,7 @@ import { chronoBornes, programme } from '../lib/programme.js';
 import { invitationLink } from '../lib/router.js';
 import { useStore } from '../lib/store.js';
 import { ChoixRendu } from '../loto/ChoixRendu.js';
-import { geste } from '../loto/salle.js';
+import { geste } from '../loto/gestes.js';
 
 const BOT_LABEL: Record<string, string> = {
   tranquille: 'Tranquille',

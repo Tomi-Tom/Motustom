@@ -17,7 +17,7 @@ import { memo, useEffect, useRef, useState, type JSX } from 'react';
 
 import { useQualite } from '../lib/qualite/index.js';
 import { animerBoulier, creerBoulier, EMBALLE, POLICE_BOULE, REPOS, type Boulier } from './boulier.js';
-import { ecouterSalle } from './salle.js';
+import { ecouterSalle } from './gestes.js';
 import { matieres, poserMatieres } from './textures.js';
 
 export type EcranSalle = 'accueil' | 'salon' | 'duel';

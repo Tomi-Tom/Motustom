@@ -21,7 +21,7 @@ import { createTable, joinTable } from '../lib/actions.js';
 import { loadName } from '../lib/identity.js';
 import { programme } from '../lib/programme.js';
 import { ChoixRendu } from '../loto/ChoixRendu.js';
-import { geste } from '../loto/salle.js';
+import { geste } from '../loto/gestes.js';
 
 /** Le numéro du carton : tiré du nom, il ne change pas d'une visite à l'autre. */
 export function numeroCarton(nom: string): string {
