@@ -37,3 +37,15 @@ export function saveToken(code: string, token: string): void {
 export function forgetToken(code: string): void {
   store()?.removeItem(TOKEN_PREFIX + code.toUpperCase());
 }
+
+/** Au téléphone : l'alphabet en grandes touches plutôt que le clavier de la langue. */
+const TOUCHES_KEY = 'motustom.touches';
+
+export function loadTouches(): boolean {
+  return store()?.getItem(TOUCHES_KEY) === 'grandes';
+}
+
+export function saveTouches(grandes: boolean): void {
+  if (grandes) store()?.setItem(TOUCHES_KEY, 'grandes');
+  else store()?.removeItem(TOUCHES_KEY);
+}

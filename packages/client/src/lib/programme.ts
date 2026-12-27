@@ -65,3 +65,14 @@ export function programme(o: RoomOptions): string {
   const boule = o.firstLetter ? ' La première lettre sort du boulier.' : '';
   return `${longueur}, ${essais}, ${chrono}. ${manches}${boule}`;
 }
+
+/** Le même programme, tel qu'il tient sur une ligne de téléphone. */
+export function programmeCourt(o: RoomOptions): string {
+  const [court, long] = chronoBornes(o);
+  return [
+    o.length === null ? '5 à 9 lettres' : `${String(o.length)} lettres`,
+    `${String(o.tries)} essais`,
+    o.clockSec === 0 ? 'sans chrono' : court === long ? `${String(court)} s` : `${String(court)} à ${String(long)} s`,
+    o.rounds === 1 ? 'une manche' : `au meilleur des ${String(o.rounds)}`,
+  ].join(', ');
+}

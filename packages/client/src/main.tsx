@@ -16,6 +16,7 @@ import App from './App.js';
 import { qualite } from './lib/qualite/index.js';
 import './styles.css';
 import './loto/loto.css';
+import './poche/poche.css';
 
 // Le palier de rendu : estimé tout de suite, sondé une seconde et demie plus
 // tard, surveillé ensuite. Il ne change que quand aucun plein écran ne joue.

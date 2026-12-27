@@ -78,7 +78,8 @@ function ShadowTiles({
   );
 }
 
-export function Shadow({ length, tries, rows, name, status, onBattement }: ShadowProps): JSX.Element {
+/** Prévient à chaque ligne que l'adversaire vient de poser, avec le total de ses rouges. */
+export function useBattement(rows: Mark[][], onBattement?: (rougesTotal: number) => void): void {
   const lignesPrecedentes = useRef(rows.length);
 
   useEffect(() => {
@@ -87,6 +88,10 @@ export function Shadow({ length, tries, rows, name, status, onBattement }: Shado
     }
     lignesPrecedentes.current = rows.length;
   }, [rows, onBattement]);
+}
+
+export function Shadow({ length, tries, rows, name, status, onBattement }: ShadowProps): JSX.Element {
+  useBattement(rows, onBattement);
 
   return (
     <section className="ombre-carte carton-papier flex flex-col" aria-label={`Grille de ${name}`}>

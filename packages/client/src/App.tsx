@@ -17,6 +17,9 @@ import { loadName, loadToken } from './lib/identity.js';
 import { useRoute } from './lib/router.js';
 import { socket } from './lib/socket.js';
 import { mySeat, useStore } from './lib/store.js';
+import { useTelephone } from './lib/telephone.js';
+import { AccueilPoche } from './poche/AccueilPoche.js';
+import { SalonPoche } from './poche/SalonPoche.js';
 import { Duel } from './screens/Duel.js';
 import { Home } from './screens/Home.js';
 import { Lobby } from './screens/Lobby.js';
@@ -34,6 +37,7 @@ export default function App(): JSX.Element {
   const partieFinie = useStore((state) => state.game?.over === true);
   const seat = mySeat({ room, playerId });
   const scene = useScene();
+  const telephone = useTelephone();
 
   useEffect(() => {
     const store = useStore.getState();
@@ -85,9 +89,9 @@ export default function App(): JSX.Element {
   const ecran: EcranSalle = room === null || seat === null ? 'accueil' : room.status === 'lobby' ? 'salon' : 'duel';
   const screen =
     room === null || seat === null ? (
-      <Home initialCode={code} />
+      telephone ? <AccueilPoche key={code} initialCode={code} /> : <Home initialCode={code} />
     ) : room.status === 'lobby' ? (
-      <Lobby room={room} seat={seat} />
+      telephone ? <SalonPoche room={room} seat={seat} /> : <Lobby room={room} seat={seat} />
     ) : (
       <Duel room={room} seat={seat} />
     );
@@ -99,7 +103,7 @@ export default function App(): JSX.Element {
         d'ordinateur, c'est une salle de 1920 × 1080 réduite d'un seul
         `transform` ; au téléphone, une page fluide (voir `loto/scene.ts`).
       */}
-      <div className="loto" data-mode={scene.mode} data-ecran={ecran}>
+      <div className="loto" data-mode={scene.mode} data-ecran={ecran} data-poche={telephone ? '' : undefined}>
         <div
           className="loto-scene"
           style={

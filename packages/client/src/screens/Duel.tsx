@@ -42,12 +42,14 @@ import { onGameEvent } from '../lib/events.js';
 import { presenceLabel } from '../lib/presence.js';
 import { useQualite } from '../lib/qualite/index.js';
 import { recapLines, type RoundRecap } from '../lib/recap.js';
+import { useTelephone } from '../lib/telephone.js';
 import { battement, riposteOuverte } from '../audio/bruitages.js';
 import { nameAtSeat, useStore } from '../lib/store.js';
 import { ChoixRendu } from '../loto/ChoixRendu.js';
 import { dureeRevelation } from '../loto/moment.js';
 import { MotPleinEcran, type Moment } from '../loto/MotPleinEcran.js';
 import { geste } from '../loto/gestes.js';
+import { DuelPoche } from '../poche/DuelPoche.js';
 
 export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Element {
   const game = useStore((state) => state.game);
@@ -60,6 +62,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
   const clockOffset = useStore((state) => state.clockOffset);
   const { palier, mouvement } = useQualite();
   const reduit = mouvement === 'reduit';
+  const telephone = useTelephone();
 
   const other = 1 - seat;
 
@@ -314,6 +317,133 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
           : 'Vous avez quitté la partie : elle revient à votre adversaire.'
         : null;
 
+  /** À qui va le point de la manche, en une phrase. */
+  const quiGagne =
+    g.round.winner === null
+      ? drawReason(g.solved[seat] === true && g.solved[other] === true)
+      : g.round.winner === seat
+        ? 'Manche pour vous'
+        : `Manche pour ${nomDe(g.round.winner)}`;
+
+  /** Le plein écran « Mot ! » et la fin de partie : les mêmes partout. */
+  const spectacle = (
+    <>
+      {moment !== null && (
+        <MotPleinEcran
+          key={moment.cle}
+          moment={moment}
+          palier={palier}
+          reduit={reduit}
+          onFin={() => setMoment(null)}
+        />
+      )}
+
+      <AnimatePresence>
+        {finDePartie && (
+          <motion.div
+            className="loto-voile"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            {/* La fin de la **partie** est l'écran type de la collection : le
+                même verdict, le même chiffre, et surtout les trois mêmes
+                actions dans le même ordre (REJOUER · ARCADE · PARTAGER) d'un
+                jeu à l'autre. Il est posé sur un carton de loto, avec la
+                grille de la dernière manche recopiée : la fin ne cache jamais
+                la leçon. */}
+            <EcranFin
+              id="TBP-007"
+              className="fin-carton"
+              verdict={
+                g.champion === null
+                  ? 'ÉGALITÉ'
+                  : g.champion === seat
+                    ? 'VOUS GAGNEZ'
+                    : `${nomDe(g.champion).toUpperCase()} GAGNE`
+              }
+              couleur={g.champion === null ? 'neutre' : g.champion === seat ? 'gagne' : 'perdu'}
+              chiffre={`${String(myScore)} – ${String(otherScore)}`}
+              lignes={[
+                ...(historique.length > 0
+                  ? recapLines(historique, seat)
+                  : [`Le mot de la dernière manche était ${g.round.word ?? '—'}.`]),
+              ]}
+              surRejouer={() => void rematch()}
+            >
+              {/* La raison de la fin, au tampon du comité des fêtes : elle
+                  se lit avant le récapitulatif, et ne se confond pas avec. */}
+              {explication !== null && (
+                <p className="fin-carton__tampon" role="note">
+                  {explication}
+                </p>
+              )}
+              {g.rows.length > 0 && (
+                <div className="fin-carton__grille" aria-label="Vos essais de la dernière manche">
+                  {g.rows.map((row, r) => (
+                    <div key={r} className="fin-carton__ligne">
+                      {[...row.word].map((lettre, i) => (
+                        <i key={i} data-marque={row.marks[i] ?? 'none'}>
+                          {lettre}
+                        </i>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </EcranFin>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+
+  if (telephone) {
+    /** Ce que fait l'adversaire, à la largeur de sa bande. */
+    const etatAutreCourt =
+      presence !== null
+        ? `Connexion perdue · ${formatClock(otherPresenceMs ?? 0)}`
+        : g.solved[other] === true || g.outOfTime[other] === true || (g.triesLeft[other] ?? 0) === 0
+          ? shadowStatus
+          : [
+              g.round.phase === 'riposte' && g.round.firstSolver === seat ? 'Dernier essai' : essais(g.triesLeft[other] ?? 0),
+              otherRemaining === null ? null : formatClock(otherRemaining),
+            ]
+              .filter((mot) => mot !== null)
+              .join(' · ');
+    return (
+      <DuelPoche
+        g={g}
+        seat={seat}
+        monNom={nameAtSeat(room, seat)}
+        nomAutre={nomAutre}
+        draft={draft}
+        retenue={retenue}
+        peutJouer={peutJouer}
+        flipRow={flipRow}
+        shake={shake}
+        reduit={reduit}
+        remaining={remaining}
+        temps={remaining === null ? '—' : formatAmbre(remaining)}
+        riposte={my.riposte}
+        etat={etat}
+        etatAutre={etatAutreCourt}
+        alerteAutre={presence !== null || (g.round.phase === 'riposte' && g.round.firstSolver === seat)}
+        verso={
+          roundOver
+            ? {
+                mot: g.round.word ?? '—',
+                qui: quiGagne,
+                issue: g.round.winner === null ? 'nul' : g.round.winner === seat ? 'gagne' : 'perdu',
+              }
+            : null
+        }
+      >
+        {spectacle}
+      </DuelPoche>
+    );
+  }
+
   return (
     <div className={`duel${my.riposte ? ' duel--riposte' : ''}`}>
       <header className="duel-tete">
@@ -398,11 +528,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
                 <p className="duel-verso__manche">Manche {g.round.index}</p>
                 <p className="duel-verso__mot">Le mot était {g.round.word ?? '—'}</p>
                 <p className="duel-verso__qui">
-                  {g.round.winner === null
-                    ? drawReason(g.solved[seat] === true && g.solved[other] === true)
-                    : g.round.winner === seat
-                      ? 'Manche pour vous'
-                      : `Manche pour ${nomDe(g.round.winner)}`}
+                  {quiGagne}
                   {' · '}
                   <span className="tnum">
                     {myScore} – {otherScore}
@@ -443,73 +569,7 @@ export function Duel({ room, seat }: { room: RoomView; seat: number }): JSX.Elem
         </div>
       </div>
 
-      {moment !== null && (
-        <MotPleinEcran
-          key={moment.cle}
-          moment={moment}
-          palier={palier}
-          reduit={reduit}
-          onFin={() => setMoment(null)}
-        />
-      )}
-
-      <AnimatePresence>
-        {finDePartie && (
-          <motion.div
-            className="loto-voile"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            {/* La fin de la **partie** est l'écran type de la collection : le
-                même verdict, le même chiffre, et surtout les trois mêmes
-                actions dans le même ordre (REJOUER · ARCADE · PARTAGER) d'un
-                jeu à l'autre. Il est posé sur un carton de loto, avec la
-                grille de la dernière manche recopiée : la fin ne cache jamais
-                la leçon. */}
-            <EcranFin
-              id="TBP-007"
-              className="fin-carton"
-              verdict={
-                g.champion === null
-                  ? 'ÉGALITÉ'
-                  : g.champion === seat
-                    ? 'VOUS GAGNEZ'
-                    : `${nomDe(g.champion).toUpperCase()} GAGNE`
-              }
-              couleur={g.champion === null ? 'neutre' : g.champion === seat ? 'gagne' : 'perdu'}
-              chiffre={`${String(myScore)} – ${String(otherScore)}`}
-              lignes={[
-                ...(historique.length > 0
-                  ? recapLines(historique, seat)
-                  : [`Le mot de la dernière manche était ${g.round.word ?? '—'}.`]),
-              ]}
-              surRejouer={() => void rematch()}
-            >
-              {/* La raison de la fin, au tampon du comité des fêtes : elle
-                  se lit avant le récapitulatif, et ne se confond pas avec. */}
-              {explication !== null && (
-                <p className="fin-carton__tampon" role="note">
-                  {explication}
-                </p>
-              )}
-              {g.rows.length > 0 && (
-                <div className="fin-carton__grille" aria-label="Vos essais de la dernière manche">
-                  {g.rows.map((row, r) => (
-                    <div key={r} className="fin-carton__ligne">
-                      {[...row.word].map((lettre, i) => (
-                        <i key={i} data-marque={row.marks[i] ?? 'none'}>
-                          {lettre}
-                        </i>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </EcranFin>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {spectacle}
     </div>
   );
 }
